@@ -85,6 +85,19 @@ Move your issue from Ready to In progress on the [Sprint 1 board](https://github
 
 ## 4. Your implementation order — issues #1 and #4
 
+### Your Figma screens
+
+**Build two Flutter views:** the Explore tab and a reusable listing-details route. The four frames below show those views with different inventory.
+
+| Figma frames | What you own in Flutter |
+| --- | --- |
+| [Explore • spaces](https://www.figma.com/design/LtmbdjnlNLOvfEgPzI86t9/PopUp?node-id=6-2) and [Explore • equipment](https://www.figma.com/design/LtmbdjnlNLOvfEgPzI86t9/PopUp?node-id=18-817) | `ExplorePage`: use the listing-card hierarchy from these two frames to show both local fixtures in one scrollable list. The café and projector must each open their own details. Search, filters and separate category routes can wait. |
+| [The café corner • space details](https://www.figma.com/design/LtmbdjnlNLOvfEgPzI86t9/PopUp?node-id=6-293) and [Portable projector • equipment details](https://www.figma.com/design/LtmbdjnlNLOvfEgPzI86t9/PopUp?node-id=18-1070) | `ListingDetailsPage(listing: …)`: adapt facts, location, daily price, rules and access/pickup information to the selected listing. Use one route for both fixture types. |
+
+**Where your ownership ends:** you own the details layout and the placement of its primary action. Embed Wissal’s `RequestAction(listing: listing)` there. She owns the button behaviour, dates, quote and submission. Issue #4 is a device walkthrough across all three slices and adds no screens.
+
+### Implementation and tests
+
 Use branch `feat/1-explore`. Wissal reviews your feature PR. Your feature paths are `lib/features/explore/` and `test/explore/`. Your separate integration duties cover the existing full-app smoke test and device rehearsal. A shared file being under your stewardship does not imply it needs an edit.
 
 1. **List.** In `explore_page.dart` retain `const ExplorePage({super.key})`. Build a scrollable card for each entry in `demoListings` with name, commune, a human-readable daily DZD rate and a visible “Space” or “Equipment” label. Use the existing assets/theme or Material icons. Keep presentation metadata local to Explore, keyed by stable IDs rather than by translated names. No search backend or image downloads for this slice.

@@ -85,6 +85,22 @@ Move your issue from Ready to In progress on the [Sprint 1 board](https://github
 
 ## 4. Your implementation order — issue #2
 
+### Your Figma screens
+
+**Build two Flutter views:** the compose route reached from `RequestAction`, and the Requests tab. Several Figma frames describe states of those same views.
+
+| Figma frames | What you own in Flutter |
+| --- | --- |
+| [Choose dates](https://www.figma.com/design/LtmbdjnlNLOvfEgPzI86t9/PopUp?node-id=6-350) → [First day selected](https://www.figma.com/design/LtmbdjnlNLOvfEgPzI86t9/PopUp?node-id=6-457) → [Range selected](https://www.figma.com/design/LtmbdjnlNLOvfEgPzI86t9/PopUp?node-id=6-563) | The range picker on `RequestFormPage`. These are three states of one picker. Use real selectable dates and allow a same-day rental. |
+| [Activity input](https://www.figma.com/design/LtmbdjnlNLOvfEgPzI86t9/PopUp?node-id=17-1980) and [Review request and quote](https://www.figma.com/design/LtmbdjnlNLOvfEgPzI86t9/PopUp?node-id=6-669) | The activity field, validation, inclusive dates, itemised DZD quote and submit action. Keep them on the same form. Use [projector review](https://www.figma.com/design/LtmbdjnlNLOvfEgPzI86t9/PopUp?node-id=18-1116) to check the equipment wording and rate against the same implementation. |
+| [Request sent](https://www.figma.com/design/LtmbdjnlNLOvfEgPzI86t9/PopUp?node-id=17-416) | Reference for success feedback. After submit, return to listing details and show “Request recorded” through your entry widget. Do not add a success route or a simulated sending delay. |
+| [Requests list](https://www.figma.com/design/LtmbdjnlNLOvfEgPzI86t9/PopUp?node-id=17-449) and [Empty requests](https://www.figma.com/design/LtmbdjnlNLOvfEgPzI86t9/PopUp?node-id=17-1910) | `RequestsPage` in its populated and empty states. |
+| [Pending](https://www.figma.com/design/LtmbdjnlNLOvfEgPzI86t9/PopUp?node-id=17-498) / [Accepted](https://www.figma.com/design/LtmbdjnlNLOvfEgPzI86t9/PopUp?node-id=17-556) / [Declined](https://www.figma.com/design/LtmbdjnlNLOvfEgPzI86t9/PopUp?node-id=17-732) | Use the renter-facing status text and hierarchy on the corresponding request entry. Standalone status-detail routes, private arrival instructions, cancellation and history are later work. |
+
+**Where your ownership ends:** Mohamed provides the selected listing. You own the request entry and renter-facing status. Aymen supplies the decision through the shared Cubit. His host confirmation screens are separate from your renter status UI.
+
+### Implementation and tests
+
 Use `feat/2-request`. Aymen reviews. Own only `lib/features/requests/` and `test/requests/`. Explore already embeds your entry point. You can mount it with either fixture and develop the entire flow before receiving any other feature.
 
 | File | Contract you implement |

@@ -85,6 +85,20 @@ Move your issue from Ready to In progress on the [Sprint 1 board](https://github
 
 ## 4. Your implementation order — issue #3
 
+### Your Figma screens
+
+**Build one Flutter tab with request cards and a confirmation dialog.** The frames below separate each decision for prototyping; the sprint implementation keeps the host on the inbox after deciding.
+
+| Figma frames | What you own in Flutter |
+| --- | --- |
+| [Host dashboard](https://www.figma.com/design/LtmbdjnlNLOvfEgPzI86t9/PopUp?node-id=17-796) and [Review incoming request](https://www.figma.com/design/LtmbdjnlNLOvfEgPzI86t9/PopUp?node-id=17-854) | `HostPage` and `HostRequestCard`. Use the incoming-request portion of the dashboard and the review frame’s listing, dates, activity and status on the card. Provide an empty inbox state when the Cubit has no requests. Listing creation and inventory management are later work. |
+| [Confirm acceptance](https://www.figma.com/design/LtmbdjnlNLOvfEgPzI86t9/PopUp?node-id=17-899) and [Decline request](https://www.figma.com/design/LtmbdjnlNLOvfEgPzI86t9/PopUp?node-id=17-964) | Two variants of the confirmation dialog. State the listing, dates and consequence. Cancel/back leaves the request pending. Sprint 1 captures only the decision; the shared model has no decline-reason field. |
+| [Host • accepted outcome](https://www.figma.com/design/LtmbdjnlNLOvfEgPzI86t9/PopUp?node-id=17-933) and [Host • declined outcome](https://www.figma.com/design/LtmbdjnlNLOvfEgPzI86t9/PopUp?node-id=17-1609) | Two terminal card states. Keep the decided card visible, show its new status, and remove its decision controls. No additional outcome route is needed. |
+
+**Where your ownership ends:** you call `decide` only after confirmation. Wissal owns how the resulting status appears in the renter’s Requests tab. You can test all six frame references from seeded Cubit state without opening her form.
+
+### Implementation and tests
+
 Use `feat/3-host`. Mohamed reviews. Own only `lib/features/host/` and `test/host/`. The baseline exposes no host-specific adapter: the root Cubit is the source of truth. Build and test the inbox with seeded requests before either teammate finishes their UI.
 
 1. **Inbox.** In `host_page.dart` retain `const HostPage({super.key})` and subscribe to the root Cubit. An empty inbox explains how to try the demo. For every request render the listing name, inclusive rental dates, activity and explicit status. A pending card exposes Accept and Decline. A decided card remains visible with its outcome and no decision controls. If displaying money, show the listing rate in DZD/day; the renter's illustrative service fee is never a host payout.
