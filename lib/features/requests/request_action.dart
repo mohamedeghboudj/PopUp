@@ -1,0 +1,23 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+import '../../shared/marketplace.dart';
+
+/// Explore embeds this entry point. Requests owns its form and submission UX.
+class RequestAction extends StatelessWidget {
+  const RequestAction({required this.listing, super.key});
+  final Listing listing;
+  @override
+  Widget build(BuildContext context) =>
+      BlocBuilder<MarketplaceCubit, List<RentalRequest>>(
+        builder: (context, requests) {
+          final sent = requests.any((r) => r.listing.id == listing.id);
+          return FilledButton(
+            onPressed: sent
+                ? null
+                : () => context.read<MarketplaceCubit>().request(listing),
+            child: Text(sent ? 'Request recorded' : 'Request one day'),
+          );
+        },
+      );
+}
