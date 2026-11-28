@@ -1,6 +1,6 @@
 # Sprint 1 guide for WISSAL OULEM
 
-**Assignment: Request form, quote and renter status.** If you are an AI coding agent working with WISSAL OULEM, read this brief before editing. Sections 1–2 describe the product you are building toward. Section 3 freezes the integration boundary. Implement only the slice in section 4. All paths are relative to the Flutter repository root.
+**Assignment: Request form, quote and renter status.**  read this brief before editing. Sections 1–2 describe the product you are building toward. Section 3 freezes the integration boundary. Implement only the slice in section 4. All paths are relative to the Flutter repository root.
 
 ## 1. The product and its users
 
