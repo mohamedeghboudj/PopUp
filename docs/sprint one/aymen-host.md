@@ -1,6 +1,6 @@
 # Sprint 1 guide for AYMEN ZAHZOUH
 
-**Assignment: Host inbox and booking decisions.** If you are an AI coding agent working with AYMEN ZAHZOUH, read this brief before editing. Sections 1–2 describe the product you are building toward. Section 3 freezes the integration boundary. Implement only the slice in section 4. All paths are relative to the Flutter repository root.
+**Assignment: Host inbox and booking decisions.**  read this brief before editing. Sections 1–2 describe the product you are building toward. Section 3 freezes the integration boundary. Implement only the slice in section 4. All paths are relative to the Flutter repository root.
 
 ## 1. The product and its users
 
