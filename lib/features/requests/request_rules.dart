@@ -1,8 +1,28 @@
+import 'package:flutter/material.dart' show DateTimeRange;
+
 import '../../shared/marketplace.dart';
 
 /// Returns a local calendar date stripped to midnight.
 DateTime toLocalDate(DateTime date) =>
     DateTime(date.year, date.month, date.day);
+
+/// Returns [saved] normalized to local midnights if it still fits within
+/// [firstDate]..[lastDate], or `null` if it falls out of bounds (e.g. overnight).
+DateTimeRange? validInitialDateRange(
+  DateTimeRange? saved, {
+  required DateTime firstDate,
+  required DateTime lastDate,
+}) {
+  if (saved == null) return null;
+  final start = toLocalDate(saved.start);
+  final end = toLocalDate(saved.end);
+  final first = toLocalDate(firstDate);
+  final last = toLocalDate(lastDate);
+  if (start.isBefore(first) || end.isAfter(last) || end.isBefore(start)) {
+    return null;
+  }
+  return DateTimeRange(start: start, end: end);
+}
 
 DateTime _toUtcDate(DateTime date) =>
     DateTime.utc(date.year, date.month, date.day);

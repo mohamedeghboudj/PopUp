@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart' show DateTimeRange;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:popup/features/requests/request_rules.dart';
 import 'package:popup/shared/marketplace.dart';
@@ -84,6 +85,31 @@ void main() {
       expect(quote.subtotalDzd, 2000);
       expect(quote.feeDzd, 200);
       expect(quote.totalDzd, 2200);
+    });
+  });
+
+  group('validInitialDateRange', () {
+    test('drops saved range when start falls before rolled-over firstDate', () {
+      final dec1 = DateTime(2026, 12, 1);
+      final dec2 = DateTime(2026, 12, 2);
+      final saved = DateTimeRange(start: dec1, end: dec2);
+
+      expect(
+        validInitialDateRange(
+          saved,
+          firstDate: dec1,
+          lastDate: DateTime(2027, 12, 1),
+        ),
+        saved,
+      );
+      expect(
+        validInitialDateRange(
+          saved,
+          firstDate: dec2,
+          lastDate: DateTime(2027, 12, 2),
+        ),
+        isNull,
+      );
     });
   });
 }

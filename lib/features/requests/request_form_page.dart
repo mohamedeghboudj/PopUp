@@ -15,9 +15,10 @@ const _outline = Color(0xFF7A8982);
 /// Compose route for selecting rental dates, describing the activity,
 /// reviewing the itemised DZD quote, and submitting a request.
 class RequestFormPage extends StatefulWidget {
-  const RequestFormPage({required this.listing, super.key});
+  const RequestFormPage({required this.listing, this.now, super.key});
 
   final Listing listing;
+  final DateTime Function()? now;
 
   @override
   State<RequestFormPage> createState() => _RequestFormPageState();
@@ -27,9 +28,10 @@ class _RequestFormPageState extends State<RequestFormPage> {
   final _formKey = GlobalKey<FormState>();
   final _activityController = TextEditingController();
   DateTimeRange? _selectedRange;
+  AutovalidateMode _autovalidateMode = AutovalidateMode.disabled;
   bool _submitting = false;
 
-  DateTime get _today => toLocalDate(DateTime.now());
+  DateTime get _today => toLocalDate((widget.now ?? DateTime.now)());
 
   bool get _isEquipment => widget.listing.id == 'projector';
 
@@ -40,12 +42,22 @@ class _RequestFormPageState extends State<RequestFormPage> {
   }
 
   Future<void> _pickDates(FormFieldState<DateTimeRange> field) async {
-    final today = _today;
+    final firstDate = _today;
+    final lastDate = DateTime(
+      firstDate.year + 1,
+      firstDate.month,
+      firstDate.day,
+    );
     final picked = await showDateRangePicker(
       context: context,
-      firstDate: today,
-      lastDate: DateTime(today.year + 1, today.month, today.day),
-      initialDateRange: _selectedRange,
+      firstDate: firstDate,
+      lastDate: lastDate,
+      currentDate: firstDate,
+      initialDateRange: validInitialDateRange(
+        _selectedRange,
+        firstDate: firstDate,
+        lastDate: lastDate,
+      ),
     );
     if (!mounted || picked == null) return;
     final normalized = DateTimeRange(
@@ -59,7 +71,13 @@ class _RequestFormPageState extends State<RequestFormPage> {
   void _submit() {
     if (_submitting) return;
     final form = _formKey.currentState;
-    if (form == null || !form.validate()) return;
+    if (form == null) return;
+    if (!form.validate()) {
+      if (_autovalidateMode != AutovalidateMode.onUserInteraction) {
+        setState(() => _autovalidateMode = AutovalidateMode.onUserInteraction);
+      }
+      return;
+    }
     final range = _selectedRange;
     if (range == null) return;
     final cubit = context.read<MarketplaceCubit>();
@@ -119,6 +137,7 @@ class _RequestFormPageState extends State<RequestFormPage> {
       body: SafeArea(
         child: Form(
           key: _formKey,
+          autovalidateMode: _autovalidateMode,
           child: Column(
             children: [
               Expanded(
@@ -344,14 +363,6 @@ class _RequestFormPageState extends State<RequestFormPage> {
                               ),
                             ],
                           ],
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      Text(
-                        'Cancel free before acceptance. Requests expire after '
-                        '24 hours or at the start time, whichever comes first.',
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: _muted,
                         ),
                       ),
                       const SizedBox(height: 16),

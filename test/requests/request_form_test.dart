@@ -12,7 +12,13 @@ Widget _mountWithCubit(MarketplaceCubit cubit, Widget child) =>
       child: MaterialApp(home: Scaffold(body: child)),
     );
 
-Future<void> _pickRangeInDialog(
+String _mmDdYyyy(DateTime date) {
+  final m = date.month.toString().padLeft(2, '0');
+  final d = date.day.toString().padLeft(2, '0');
+  return '$m/$d/${date.year}';
+}
+
+Future<void> _pickRangeByInput(
   WidgetTester tester,
   DateTime start,
   DateTime end,
@@ -20,17 +26,21 @@ Future<void> _pickRangeInDialog(
   await tester.tap(find.byKey(const ValueKey('request-dates')));
   await tester.pumpAndSettle();
 
-  await tester.tap(find.text('${start.day}').first);
+  await tester.tap(find.byIcon(Icons.edit_outlined));
+  await tester.pumpAndSettle();
+
+  final fields = find.descendant(
+    of: find.byType(DateRangePickerDialog),
+    matching: find.byType(TextField),
+  );
+  await tester.enterText(fields.at(0), _mmDdYyyy(start));
+  await tester.enterText(fields.at(1), _mmDdYyyy(end));
   await tester.pump();
 
-  if (end.month == start.month && end.year == start.year) {
-    await tester.tap(find.text('${end.day}').first);
-  } else {
-    await tester.tap(find.text('${end.day}').at(1));
-  }
-  await tester.pump();
-
-  await tester.tap(find.text('Save'));
+  final confirm = find.text('OK').evaluate().isNotEmpty
+      ? find.text('OK')
+      : find.text('Save');
+  await tester.tap(confirm);
   await tester.pumpAndSettle();
 }
 
@@ -65,6 +75,42 @@ void main() {
     expect(find.byType(RequestFormPage), findsOneWidget);
   });
 
+  testWidgets(
+    'correcting fields after failed submit clears errors without sending',
+    (tester) async {
+      final cubit = MarketplaceCubit();
+      addTearDown(cubit.close);
+      final fixedToday = DateTime(2026, 12, 1);
+
+      await tester.pumpWidget(
+        _mountWithCubit(
+          cubit,
+          RequestFormPage(listing: cafe, now: () => fixedToday),
+        ),
+      );
+
+      await tester.tap(find.byKey(const ValueKey('request-submit')));
+      await tester.pump();
+
+      expect(find.text('Select rental dates.'), findsOneWidget);
+      expect(find.text('Describe your planned activity.'), findsOneWidget);
+
+      await _pickRangeByInput(tester, fixedToday, DateTime(2026, 12, 2));
+      expect(find.text('Select rental dates.'), findsNothing);
+      expect(find.text('Describe your planned activity.'), findsOneWidget);
+
+      await tester.enterText(
+        find.byKey(const ValueKey('request-activity')),
+        'Workshop',
+      );
+      await tester.pump();
+
+      expect(find.text('Describe your planned activity.'), findsNothing);
+      expect(find.text('13,200 DZD'), findsOneWidget);
+      expect(cubit.state, isEmpty);
+    },
+  );
+
   testWidgets('valid two-day submit shows quote, records once, and pops', (
     tester,
   ) async {
@@ -80,7 +126,7 @@ void main() {
 
     final today = toLocalDate(DateTime.now());
     final tomorrow = DateTime(today.year, today.month, today.day + 1);
-    await _pickRangeInDialog(tester, today, tomorrow);
+    await _pickRangeByInput(tester, today, tomorrow);
 
     expect(find.text('12,000 DZD'), findsOneWidget);
     expect(find.text('1,200 DZD'), findsOneWidget);
@@ -115,13 +161,16 @@ void main() {
   ) async {
     final cubit = MarketplaceCubit();
     addTearDown(cubit.close);
+    final fixedToday = DateTime(2026, 12, 1);
 
     await tester.pumpWidget(
-      _mountWithCubit(cubit, RequestFormPage(listing: cafe)),
+      _mountWithCubit(
+        cubit,
+        RequestFormPage(listing: cafe, now: () => fixedToday),
+      ),
     );
 
-    final today = toLocalDate(DateTime.now());
-    await _pickRangeInDialog(tester, today, today);
+    await _pickRangeByInput(tester, fixedToday, fixedToday);
     expect(find.text('6,600 DZD'), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('request-dates')));
@@ -131,6 +180,56 @@ void main() {
 
     expect(find.text('6,600 DZD'), findsOneWidget);
   });
+
+  testWidgets(
+    'overnight rollover drops stale initial range and preserves activity',
+    (tester) async {
+      final cubit = MarketplaceCubit();
+      addTearDown(cubit.close);
+      var currentNow = DateTime(2026, 12, 1);
+
+      await tester.pumpWidget(
+        _mountWithCubit(
+          cubit,
+          RequestFormPage(listing: cafe, now: () => currentNow),
+        ),
+      );
+
+      await _pickRangeByInput(tester, currentNow, DateTime(2026, 12, 2));
+      await tester.enterText(
+        find.byKey(const ValueKey('request-activity')),
+        'Candle pop-up',
+      );
+      await tester.pump();
+
+      currentNow = DateTime(2026, 12, 2);
+
+      await tester.tap(find.byKey(const ValueKey('request-dates')));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+
+      await tester.tap(find.byIcon(Icons.edit_outlined));
+      await tester.pumpAndSettle();
+      final fields = find.descendant(
+        of: find.byType(DateRangePickerDialog),
+        matching: find.byType(TextField),
+      );
+      await tester.enterText(fields.at(0), _mmDdYyyy(currentNow));
+      await tester.enterText(fields.at(1), _mmDdYyyy(DateTime(2026, 12, 3)));
+      await tester.pump();
+      final confirm = find.text('OK').evaluate().isNotEmpty
+          ? find.text('OK')
+          : find.text('Save');
+      await tester.tap(confirm);
+      await tester.pumpAndSettle();
+
+      final activityField = tester.widget<TextFormField>(
+        find.byKey(const ValueKey('request-activity')),
+      );
+      expect(activityField.controller?.text, 'Candle pop-up');
+      expect(find.text('13,200 DZD'), findsOneWidget);
+    },
+  );
 
   testWidgets('back without submitting leaves cubit state unchanged', (
     tester,
