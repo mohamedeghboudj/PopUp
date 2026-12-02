@@ -4,6 +4,14 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../shared/marketplace.dart';
 import 'request_rules.dart';
 
+const _paper = Color(0xFFFAFAF7);
+const _ink = Color(0xFF172D28);
+const _muted = Color(0xFF5C6D66);
+const _teal = Color(0xFF106B56);
+const _softTeal = Color(0xFFE7F1EB);
+const _line = Color(0xFFDCE3DC);
+const _outline = Color(0xFF7A8982);
+
 /// Compose route for selecting rental dates, describing the activity,
 /// reviewing the itemised DZD quote, and submitting a request.
 class RequestFormPage extends StatefulWidget {
@@ -22,6 +30,8 @@ class _RequestFormPageState extends State<RequestFormPage> {
   bool _submitting = false;
 
   DateTime get _today => toLocalDate(DateTime.now());
+
+  bool get _isEquipment => widget.listing.id == 'projector';
 
   @override
   void dispose() {
@@ -78,172 +88,328 @@ class _RequestFormPageState extends State<RequestFormPage> {
         : null;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Request dates')),
+      backgroundColor: _paper,
+      appBar: AppBar(
+        backgroundColor: _paper,
+        surfaceTintColor: Colors.transparent,
+        leadingWidth: 72,
+        leading: Center(
+          child: SizedBox(
+            width: 48,
+            height: 48,
+            child: Material(
+              color: Colors.white,
+              shape: const CircleBorder(),
+              child: IconButton(
+                icon: const Icon(Icons.arrow_back, color: _ink),
+                onPressed: () => Navigator.of(context).maybePop(),
+                tooltip: 'Back',
+              ),
+            ),
+          ),
+        ),
+        title: Text(
+          'Your request',
+          style: theme.textTheme.titleLarge?.copyWith(
+            color: _ink,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ),
       body: SafeArea(
         child: Form(
           key: _formKey,
-          child: SingleChildScrollView(
-            padding: const EdgeInsetsDirectional.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsetsDirectional.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          widget.listing.name,
-                          style: theme.textTheme.titleLarge,
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          '${widget.listing.commune} · '
-                          '${formatDzd(widget.listing.dailyDzd)} / day',
-                          style: theme.textTheme.bodyLarge?.copyWith(
-                            color: colors.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 20),
-                Text('Rental dates', style: theme.textTheme.titleMedium),
-                const SizedBox(height: 8),
-                FormField<DateTimeRange>(
-                  initialValue: _selectedRange,
-                  validator: (value) => validateRentalDates(
-                    value?.start,
-                    value?.end,
-                    today: _today,
-                  ),
-                  builder: (field) => Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+          child: Column(
+            children: [
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsetsDirectional.fromSTEB(24, 16, 24, 32),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      InkWell(
-                        key: const ValueKey('request-dates'),
-                        onTap: () => _pickDates(field),
-                        borderRadius: BorderRadius.circular(12),
-                        child: InputDecorator(
-                          decoration: InputDecoration(
-                            border: const OutlineInputBorder(),
-                            errorText: field.errorText,
-                            prefixIcon: const Icon(Icons.calendar_today),
-                            suffixIcon: const Icon(
-                              Icons.edit_calendar_outlined,
+                      Container(
+                        padding: const EdgeInsetsDirectional.all(12),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(color: _line),
+                        ),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            Container(
+                              width: 72,
+                              height: 72,
+                              decoration: BoxDecoration(
+                                color: _softTeal,
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                              child: Icon(
+                                _isEquipment
+                                    ? Icons.videocam_outlined
+                                    : Icons.storefront_outlined,
+                                size: 32,
+                                color: _teal,
+                              ),
                             ),
-                          ),
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(minHeight: 24),
-                            child: Align(
-                              alignment: AlignmentDirectional.centerStart,
-                              child: Text(
-                                range == null
-                                    ? 'Select start and end dates'
-                                    : '${formatDateRange(range.start, range.end)}'
-                                          ' (${rentalDays(range.start, range.end)} '
-                                          '${rentalDays(range.start, range.end) == 1 ? 'day' : 'days'})',
-                                style: theme.textTheme.bodyLarge?.copyWith(
-                                  color: range == null
-                                      ? colors.onSurfaceVariant
-                                      : colors.onSurface,
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    widget.listing.name,
+                                    style: theme.textTheme.titleMedium
+                                        ?.copyWith(
+                                          color: _ink,
+                                          fontWeight: FontWeight.w500,
+                                        ),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    '${widget.listing.commune}, Algiers',
+                                    style: theme.textTheme.bodyMedium?.copyWith(
+                                      color: _muted,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    '${formatDzd(widget.listing.dailyDzd)} / day',
+                                    style: theme.textTheme.bodyMedium?.copyWith(
+                                      color: _teal,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      FormField<DateTimeRange>(
+                        initialValue: _selectedRange,
+                        validator: (value) => validateRentalDates(
+                          value?.start,
+                          value?.end,
+                          today: _today,
+                        ),
+                        builder: (field) => Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            InkWell(
+                              key: const ValueKey('request-dates'),
+                              onTap: () => _pickDates(field),
+                              borderRadius: BorderRadius.circular(12),
+                              child: ConstrainedBox(
+                                constraints: const BoxConstraints(
+                                  minHeight: 56,
+                                ),
+                                child: Padding(
+                                  padding:
+                                      const EdgeInsetsDirectional.symmetric(
+                                        vertical: 8,
+                                      ),
+                                  child: Row(
+                                    children: [
+                                      const Icon(
+                                        Icons.today,
+                                        color: _ink,
+                                        size: 24,
+                                      ),
+                                      const SizedBox(width: 12),
+                                      Expanded(
+                                        child: Text(
+                                          range == null
+                                              ? 'Choose rental dates'
+                                              : '${formatDateRange(range.start, range.end)}'
+                                                    ' / ${rentalDays(range.start, range.end)} '
+                                                    '${rentalDays(range.start, range.end) == 1 ? 'day' : 'days'}',
+                                          style: theme.textTheme.bodyLarge
+                                              ?.copyWith(
+                                                color: range == null
+                                                    ? _muted
+                                                    : _ink,
+                                              ),
+                                        ),
+                                      ),
+                                      const Icon(
+                                        Icons.chevron_right,
+                                        color: _muted,
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               ),
                             ),
+                            if (field.hasError) ...[
+                              const SizedBox(height: 4),
+                              Text(
+                                field.errorText!,
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: colors.error,
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      Text(
+                        'Your activity',
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: _ink,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      TextFormField(
+                        key: const ValueKey('request-activity'),
+                        controller: _activityController,
+                        validator: validateActivity,
+                        minLines: 2,
+                        maxLines: 4,
+                        style: theme.textTheme.bodyLarge?.copyWith(color: _ink),
+                        decoration: InputDecoration(
+                          hintText: _isEquipment
+                              ? 'Product presentation'
+                              : 'Handmade candle pop-up',
+                          hintStyle: theme.textTheme.bodyLarge?.copyWith(
+                            color: _muted,
                           ),
+                          filled: true,
+                          fillColor: Colors.white,
+                          contentPadding: const EdgeInsetsDirectional.all(16),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide: const BorderSide(color: _outline),
+                          ),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide: const BorderSide(color: _outline),
+                          ),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide: const BorderSide(
+                              color: _teal,
+                              width: 1.5,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      Container(
+                        padding: const EdgeInsetsDirectional.all(16),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(color: _line),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            if (quote != null) ...[
+                              _QuoteRow(
+                                label:
+                                    '${quote.days} ${quote.days == 1 ? 'day' : 'days'} × '
+                                    '${formatDzd(widget.listing.dailyDzd)}',
+                                value: formatDzd(quote.subtotalDzd),
+                              ),
+                              const SizedBox(height: 12),
+                              _QuoteRow(
+                                label: 'Service fee (10%)',
+                                value: formatDzd(quote.feeDzd),
+                              ),
+                              const Padding(
+                                padding: EdgeInsetsDirectional.symmetric(
+                                  vertical: 12,
+                                ),
+                                child: Divider(height: 1, color: _line),
+                              ),
+                              _QuoteRow(
+                                label: 'Estimated total',
+                                value: formatDzd(quote.totalDzd),
+                                emphasize: true,
+                              ),
+                            ] else ...[
+                              _QuoteRow(
+                                label: 'Daily rate',
+                                value: formatDzd(widget.listing.dailyDzd),
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                'Select dates to see your itemised DZD quote.',
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  color: _muted,
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      Text(
+                        'Cancel free before acceptance. Requests expire after '
+                        '24 hours or at the start time, whichever comes first.',
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: _muted,
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      Container(
+                        padding: const EdgeInsetsDirectional.all(16),
+                        decoration: BoxDecoration(
+                          color: _softTeal,
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Icon(
+                              Icons.info_outline,
+                              size: 20,
+                              color: _teal,
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Text(
+                                'Demo request. No payment is collected. '
+                                'The host must accept before dates are reserved.',
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  color: _ink,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ],
                   ),
                 ),
-                const SizedBox(height: 20),
-                TextFormField(
-                  key: const ValueKey('request-activity'),
-                  controller: _activityController,
-                  validator: validateActivity,
-                  minLines: 3,
-                  maxLines: 5,
-                  style: theme.textTheme.bodyLarge,
-                  decoration: const InputDecoration(
-                    labelText: 'Planned activity',
-                    hintText: 'Describe your planned activity (e.g. weekend candle pop-up)',
-                    border: OutlineInputBorder(),
-                    alignLabelWithHint: true,
-                  ),
+              ),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsetsDirectional.fromSTEB(24, 16, 24, 16),
+                decoration: const BoxDecoration(
+                  color: Colors.white,
+                  border: Border(top: BorderSide(color: _line)),
                 ),
-                const SizedBox(height: 20),
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsetsDirectional.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Quote summary',
-                          style: theme.textTheme.titleMedium,
-                        ),
-                        const SizedBox(height: 12),
-                        _QuoteRow(
-                          label: 'Daily rate',
-                          value: formatDzd(widget.listing.dailyDzd),
-                        ),
-                        if (quote != null) ...[
-                          const SizedBox(height: 8),
-                          _QuoteRow(
-                            label: 'Rental days',
-                            value:
-                                '${quote.days} ${quote.days == 1 ? 'day' : 'days'}',
-                          ),
-                          const SizedBox(height: 8),
-                          _QuoteRow(
-                            label: 'Subtotal',
-                            value: formatDzd(quote.subtotalDzd),
-                          ),
-                          const SizedBox(height: 8),
-                          _QuoteRow(
-                            label: 'Illustrative demo fee (10%)',
-                            value: formatDzd(quote.feeDzd),
-                          ),
-                          const Divider(height: 24),
-                          _QuoteRow(
-                            label: 'Total',
-                            value: formatDzd(quote.totalDzd),
-                            emphasize: true,
-                          ),
-                        ] else ...[
-                          const SizedBox(height: 8),
-                          Text(
-                            'Select dates to calculate your itemised DZD quote.',
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                              color: colors.onSurfaceVariant,
-                            ),
-                          ),
-                        ],
-                        const SizedBox(height: 12),
-                        Text(
-                          'The host must accept before dates are reserved. '
-                          'This demo collects no payment.',
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: colors.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 24),
-                FilledButton(
+                child: FilledButton(
                   key: const ValueKey('request-submit'),
                   style: FilledButton.styleFrom(
+                    backgroundColor: _teal,
                     minimumSize: const Size.fromHeight(52),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
                   ),
                   onPressed: _submit,
-                  child: const Text('Send request'),
+                  child: const Text(
+                    'Send request',
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
+                  ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
@@ -265,15 +431,25 @@ class _QuoteRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final style = emphasize
-        ? theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)
-        : theme.textTheme.bodyLarge;
+    final labelStyle = emphasize
+        ? theme.textTheme.bodyLarge?.copyWith(
+            color: _ink,
+            fontWeight: FontWeight.w500,
+          )
+        : theme.textTheme.bodyMedium?.copyWith(color: _muted);
+    final valueStyle = emphasize
+        ? theme.textTheme.titleMedium?.copyWith(
+            color: _teal,
+            fontWeight: FontWeight.w600,
+          )
+        : theme.textTheme.bodyMedium?.copyWith(color: _ink);
+
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Flexible(child: Text(label, style: style)),
+        Flexible(child: Text(label, style: labelStyle)),
         const SizedBox(width: 12),
-        Text(value, style: style),
+        Text(value, style: valueStyle),
       ],
     );
   }

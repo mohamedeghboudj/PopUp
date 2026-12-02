@@ -4,6 +4,17 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../shared/marketplace.dart';
 import 'request_rules.dart';
 
+const _paper = Color(0xFFFAFAF7);
+const _ink = Color(0xFF172D28);
+const _muted = Color(0xFF5C6D66);
+const _teal = Color(0xFF106B56);
+const _softTeal = Color(0xFFE7F1EB);
+const _line = Color(0xFFDCE3DC);
+const _amberSoft = Color(0xFFFFF1D7);
+const _amber = Color(0xFF825700);
+const _redSoft = Color(0xFFFFF0EC);
+const _red = Color(0xFFAB312B);
+
 /// Renter-facing list of submitted rental requests and their live host status.
 class RequestsPage extends StatelessWidget {
   const RequestsPage({super.key});
@@ -11,51 +22,61 @@ class RequestsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final colors = theme.colorScheme;
 
-    return BlocBuilder<MarketplaceCubit, List<RentalRequest>>(
-      builder: (context, requests) {
-        if (requests.isEmpty) {
-          return Center(
-            child: Padding(
-              padding: const EdgeInsetsDirectional.all(24),
+    return ColoredBox(
+      color: _paper,
+      child: BlocBuilder<MarketplaceCubit, List<RentalRequest>>(
+        builder: (context, requests) {
+          if (requests.isEmpty) {
+            return SingleChildScrollView(
+              padding: const EdgeInsetsDirectional.fromSTEB(24, 48, 24, 32),
               child: Column(
-                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(
-                    Icons.event_note_outlined,
-                    size: 48,
-                    color: colors.primary,
-                  ),
+                  const Icon(Icons.today, size: 36, color: _ink),
                   const SizedBox(height: 16),
-                  Text('No requests yet', style: theme.textTheme.titleLarge),
-                  const SizedBox(height: 8),
                   Text(
-                    'Browse Explore, choose a listing, and request dates to see its status here.',
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.bodyLarge?.copyWith(
-                      color: colors.onSurfaceVariant,
+                    'No requests yet',
+                    style: theme.textTheme.headlineMedium?.copyWith(
+                      color: _ink,
+                      fontWeight: FontWeight.w700,
                     ),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    'When you request a space or equipment, its status will appear here.',
+                    style: theme.textTheme.bodyLarge?.copyWith(color: _muted),
                   ),
                 ],
               ),
+            );
+          }
+
+          return SingleChildScrollView(
+            padding: const EdgeInsetsDirectional.fromSTEB(24, 16, 24, 32),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  'Your next pop-up.',
+                  style: theme.textTheme.headlineMedium?.copyWith(
+                    color: _ink,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                for (final request in requests)
+                  _RequestStatusCard(request: request),
+                const SizedBox(height: 4),
+                Text(
+                  'Your request status is always shown here.',
+                  style: theme.textTheme.bodyMedium?.copyWith(color: _muted),
+                ),
+              ],
             ),
           );
-        }
-
-        return SingleChildScrollView(
-          padding: const EdgeInsetsDirectional.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text('Your requests', style: theme.textTheme.headlineSmall),
-              const SizedBox(height: 12),
-              for (final request in requests)
-                _RequestStatusCard(request: request),
-            ],
-          ),
-        );
-      },
+        },
+      ),
     );
   }
 }
@@ -68,91 +89,107 @@ class _RequestStatusCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final colors = theme.colorScheme;
     final quote = quoteFor(request.listing, request.start, request.end);
-    final statusStyle = _statusPresentation(request.status, colors);
+    final statusStyle = _statusPresentation(request.status);
+    final isEquipment = request.listing.id == 'projector';
 
-    return Card(
-      margin: const EdgeInsetsDirectional.only(bottom: 12),
-      child: Padding(
-        padding: const EdgeInsetsDirectional.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
+    return Container(
+      margin: const EdgeInsetsDirectional.only(bottom: 16),
+      padding: const EdgeInsetsDirectional.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: _line),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            padding: const EdgeInsetsDirectional.symmetric(
+              horizontal: 14,
+              vertical: 6,
+            ),
+            decoration: BoxDecoration(
+              color: statusStyle.background,
+              borderRadius: BorderRadius.circular(99),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        request.listing.name,
-                        style: theme.textTheme.titleMedium,
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        request.listing.commune,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: colors.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Container(
-                  padding: const EdgeInsetsDirectional.symmetric(
-                    horizontal: 10,
-                    vertical: 6,
-                  ),
-                  decoration: BoxDecoration(
-                    color: statusStyle.background,
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        statusStyle.icon,
-                        size: 16,
-                        color: statusStyle.foreground,
-                      ),
-                      const SizedBox(width: 6),
-                      Text(
-                        statusStyle.label,
-                        style: theme.textTheme.labelLarge?.copyWith(
-                          color: statusStyle.foreground,
-                        ),
-                      ),
-                    ],
+                Icon(statusStyle.icon, size: 15, color: statusStyle.foreground),
+                const SizedBox(width: 6),
+                Text(
+                  statusStyle.label,
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: statusStyle.foreground,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 12),
-            Text(
-              '${formatDateRange(request.start, request.end)} · '
-              '${quote.days} ${quote.days == 1 ? 'day' : 'days'} · '
-              '${formatDzd(quote.totalDzd)}',
-              style: theme.textTheme.bodyLarge,
+          ),
+          const SizedBox(height: 12),
+          Container(
+            height: 108,
+            width: double.infinity,
+            decoration: BoxDecoration(
+              color: _softTeal,
+              borderRadius: BorderRadius.circular(16),
             ),
-            const SizedBox(height: 6),
-            Text(
-              request.activity,
-              style: theme.textTheme.bodyLarge?.copyWith(
-                color: colors.onSurfaceVariant,
-              ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  isEquipment
+                      ? Icons.videocam_outlined
+                      : Icons.storefront_outlined,
+                  size: 36,
+                  color: _teal,
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  '${request.listing.commune}, Algiers',
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: _teal,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(height: 8),
-            Text(
-              statusStyle.helper,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: colors.onSurfaceVariant,
-              ),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            request.listing.name,
+            style: theme.textTheme.titleMedium?.copyWith(
+              color: _ink,
+              fontWeight: FontWeight.w600,
             ),
-          ],
-        ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            '${formatDateRange(request.start, request.end)} / '
+            '${quote.days} ${quote.days == 1 ? 'day' : 'days'}',
+            style: theme.textTheme.bodyLarge?.copyWith(color: _muted),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            '${formatDzd(quote.totalDzd)} estimated total',
+            style: theme.textTheme.bodyLarge?.copyWith(
+              color: _ink,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            request.activity,
+            style: theme.textTheme.bodyMedium?.copyWith(color: _ink),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            statusStyle.helper,
+            style: theme.textTheme.bodyMedium?.copyWith(color: _muted),
+          ),
+        ],
       ),
     );
   }
@@ -165,31 +202,31 @@ class _RequestStatusCard extends StatelessWidget {
   Color background,
   Color foreground,
 })
-_statusPresentation(RequestStatus status, ColorScheme colors) {
+_statusPresentation(RequestStatus status) {
   switch (status) {
     case RequestStatus.pending:
       return (
         label: 'Pending',
         helper: 'Waiting for host decision. Dates are not reserved yet.',
         icon: Icons.schedule,
-        background: colors.secondaryContainer,
-        foreground: colors.onSecondaryContainer,
+        background: _amberSoft,
+        foreground: _amber,
       );
     case RequestStatus.accepted:
       return (
         label: 'Accepted',
         helper: 'Host accepted your request.',
         icon: Icons.check_circle_outline,
-        background: colors.primaryContainer,
-        foreground: colors.onPrimaryContainer,
+        background: _softTeal,
+        foreground: _teal,
       );
     case RequestStatus.declined:
       return (
         label: 'Declined',
         helper: 'Host declined this request.',
         icon: Icons.cancel_outlined,
-        background: colors.errorContainer,
-        foreground: colors.onErrorContainer,
+        background: _redSoft,
+        foreground: _red,
       );
   }
 }

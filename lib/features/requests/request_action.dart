@@ -19,6 +19,9 @@ class RequestAction extends StatelessWidget {
             key: sent ? null : const ValueKey('request-open'),
             style: FilledButton.styleFrom(
               minimumSize: const Size.fromHeight(52),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
             ),
             onPressed: sent
                 ? null
