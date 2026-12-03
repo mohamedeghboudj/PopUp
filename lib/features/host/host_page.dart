@@ -2,52 +2,68 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../shared/marketplace.dart';
+import 'host_request_card.dart';
 
 class HostPage extends StatelessWidget {
   const HostPage({super.key});
+
   @override
-  Widget build(BuildContext context) =>
-      BlocBuilder<MarketplaceCubit, List<RentalRequest>>(
-        builder: (context, requests) => ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            Text('Host demo', style: Theme.of(context).textTheme.headlineSmall),
-            if (requests.isEmpty)
-              const Text(
-                'Request a listing in Explore to try a host decision.',
-              ),
-            for (final r in requests)
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(r.listing.name),
-                      Text('Status: ${r.status.name}'),
-                      if (r.status == RequestStatus.pending)
-                        Wrap(
-                          spacing: 8,
-                          children: [
-                            FilledButton(
-                              onPressed: () => context
-                                  .read<MarketplaceCubit>()
-                                  .decide(r.listing.id, RequestStatus.accepted),
-                              child: const Text('Accept'),
-                            ),
-                            OutlinedButton(
-                              onPressed: () => context
-                                  .read<MarketplaceCubit>()
-                                  .decide(r.listing.id, RequestStatus.declined),
-                              child: const Text('Decline'),
-                            ),
-                          ],
-                        ),
-                    ],
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return ColoredBox(
+      color: theme.colorScheme.surface,
+      child: BlocBuilder<MarketplaceCubit, List<RentalRequest>>(
+        builder: (context, requests) {
+          final pending = requests.where(
+            (r) => r.status == RequestStatus.pending,
+          );
+          final decided = requests.where(
+            (r) => r.status != RequestStatus.pending,
+          );
+          return ListView(
+            padding: const EdgeInsetsDirectional.fromSTEB(24, 16, 24, 32),
+            children: [
+              Semantics(
+                header: true,
+                child: Text(
+                  'Host inbox',
+                  style: theme.textTheme.headlineMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
               ),
-          ],
-        ),
-      );
+              const SizedBox(height: 16),
+              if (requests.isEmpty)
+                Card.outlined(
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Text(
+                      'No requests yet. Choose a listing in Explore and send a rental request to see it here.',
+                      style: theme.textTheme.bodyLarge,
+                    ),
+                  ),
+                ),
+              for (final (label, group) in [
+                ('Awaiting your decision', pending),
+                ('Past decisions', decided),
+              ])
+                if (group.isNotEmpty) ...[
+                  Semantics(
+                    header: true,
+                    child: Text(label, style: theme.textTheme.titleMedium),
+                  ),
+                  const SizedBox(height: 8),
+                  for (final r in group)
+                    HostRequestCard(
+                      key: ValueKey('host-card-${r.listing.id}'),
+                      request: r,
+                    ),
+                  const SizedBox(height: 8),
+                ],
+            ],
+          );
+        },
+      ),
+    );
+  }
 }
