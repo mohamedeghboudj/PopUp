@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:popup/shared/marketplace.dart';
+
+import '../../shared/marketplace.dart';
 
 const _months = [
   'Jan',
@@ -52,7 +53,12 @@ class HostRequestCard extends StatelessWidget {
     final pending = request.status == RequestStatus.pending;
 
     return Card(
+      elevation: 0,
       margin: const EdgeInsets.only(bottom: 12),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: theme.colorScheme.outlineVariant),
+      ),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -170,7 +176,7 @@ Future<void> _confirmDecision(
       title: Text(accept ? 'Accept request?' : 'Decline request?'),
       content: Text(
         '${request.listing.name}\n$dates\n\n'
-        '${accept ? 'The renter will see this request as accepted.' : 'The renter will see this request as declined.'}',
+        '${accept ? 'The renter will see this request as accepted. No payment is collected in the demo.' : 'The renter will see this request as declined.'}',
       ),
       actions: [
         TextButton(
@@ -179,6 +185,12 @@ Future<void> _confirmDecision(
         ),
         FilledButton(
           key: const ValueKey('host-confirm'),
+          style: accept
+              ? null
+              : FilledButton.styleFrom(
+                  backgroundColor: Theme.of(ctx).colorScheme.error,
+                  foregroundColor: Theme.of(ctx).colorScheme.onError,
+                ),
           onPressed: () => Navigator.pop(ctx, true),
           child: Text(accept ? 'Accept' : 'Decline'),
         ),
