@@ -10,38 +10,56 @@ class HostPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return SafeArea(
+    return ColoredBox(
+      color: theme.colorScheme.surface,
       child: BlocBuilder<MarketplaceCubit, List<RentalRequest>>(
         builder: (context, requests) {
+          final pending = requests.where(
+            (r) => r.status == RequestStatus.pending,
+          );
+          final decided = requests.where(
+            (r) => r.status != RequestStatus.pending,
+          );
           return ListView(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsetsDirectional.fromSTEB(24, 16, 24, 32),
             children: [
-              Text('Your hosting', style: theme.textTheme.titleMedium),
-              const SizedBox(height: 24),
-              Text(
-                'A little space.\nA new possibility.',
-                style: theme.textTheme.headlineMedium,
+              Semantics(
+                header: true,
+                child: Text(
+                  'Host inbox',
+                  style: theme.textTheme.headlineMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
               ),
-              const SizedBox(height: 24),
-              Text('Requests to review', style: theme.textTheme.titleMedium),
-              const SizedBox(height: 12),
+              const SizedBox(height: 16),
               if (requests.isEmpty)
-                Card(
+                Card.outlined(
                   child: Padding(
                     padding: const EdgeInsets.all(16),
                     child: Text(
-                      'No requests yet. Open Explore, pick a listing and '
-                      'send a request to try the host flow.',
+                      'No requests yet. Choose a listing in Explore and send a rental request to see it here.',
                       style: theme.textTheme.bodyLarge,
                     ),
                   ),
-                )
-              else
-                for (final r in requests)
-                  HostRequestCard(
-                    key: ValueKey('host-card-${r.listing.id}'),
-                    request: r,
+                ),
+              for (final (label, group) in [
+                ('Awaiting your decision', pending),
+                ('Past decisions', decided),
+              ])
+                if (group.isNotEmpty) ...[
+                  Semantics(
+                    header: true,
+                    child: Text(label, style: theme.textTheme.titleMedium),
                   ),
+                  const SizedBox(height: 8),
+                  for (final r in group)
+                    HostRequestCard(
+                      key: ValueKey('host-card-${r.listing.id}'),
+                      request: r,
+                    ),
+                  const SizedBox(height: 8),
+                ],
             ],
           );
         },

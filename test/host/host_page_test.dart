@@ -30,6 +30,37 @@ RequestStatus statusOf(MarketplaceCubit c, String id) =>
     c.state.firstWhere((r) => r.listing.id == id).status;
 
 void main() {
+  testWidgets(
+    'compact phone with enlarged text can dismiss and confirm a decision',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(320, 640);
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final cubit = await pump(tester, seed: seedCafe);
+      final button = find.byKey(const ValueKey('host-decline-cafe'));
+      await tester.ensureVisible(button);
+      await tester.pumpAndSettle();
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      expect(find.text('Decline request?'), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(statusOf(cubit, 'cafe'), RequestStatus.pending);
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('host-confirm')));
+      await tester.pumpAndSettle();
+      expect(statusOf(cubit, 'cafe'), RequestStatus.declined);
+      await tester.drag(find.byType(ListView), const Offset(0, 500));
+      await tester.pumpAndSettle();
+      expect(find.text('Past decisions'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   testWidgets('empty inbox explains the demo', (tester) async {
     await pump(tester);
     expect(find.textContaining('No requests yet'), findsOneWidget);

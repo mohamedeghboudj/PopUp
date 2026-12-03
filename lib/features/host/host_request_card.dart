@@ -2,44 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../shared/marketplace.dart';
-
-const _months = [
-  'Jan',
-  'Feb',
-  'Mar',
-  'Apr',
-  'May',
-  'Jun',
-  'Jul',
-  'Aug',
-  'Sep',
-  'Oct',
-  'Nov',
-  'Dec',
-];
-
-/// Inclusive rental dates, e.g. "11 Jun 2030", "14–15 Nov 2030".
-String formatRentalDates(DateTime start, DateTime end) {
-  final s = '${start.day} ${_months[start.month - 1]}';
-  final e = '${end.day} ${_months[end.month - 1]}';
-  if (start.year == end.year && start.month == end.month) {
-    return start.day == end.day
-        ? '$s ${start.year}'
-        : '${start.day}–${end.day} ${_months[end.month - 1]} ${end.year}';
-  }
-  if (start.year == end.year) return '$s – $e ${end.year}';
-  return '$s ${start.year} – $e ${end.year}';
-}
-
-String formatDzd(int value) {
-  final digits = value.toString();
-  final buf = StringBuffer();
-  for (var i = 0; i < digits.length; i++) {
-    if (i > 0 && (digits.length - i) % 3 == 0) buf.write(',');
-    buf.write(digits[i]);
-  }
-  return '$buf DZD';
-}
+import '../requests/request_rules.dart' show formatDateRange, formatDzd;
 
 class HostRequestCard extends StatelessWidget {
   const HostRequestCard({required this.request, super.key});
@@ -66,23 +29,32 @@ class HostRequestCard extends StatelessWidget {
           children: [
             _StatusPill(status: request.status),
             const SizedBox(height: 12),
-            Text(request.activity, style: theme.textTheme.titleMedium),
+            Text(
+              listing.name,
+              style: theme.textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
+            ),
             const SizedBox(height: 4),
             Text(
-              '${listing.name} · ${listing.commune}',
+              listing.commune,
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),
             ),
             const SizedBox(height: 8),
             Text(
-              formatRentalDates(request.start, request.end),
+              formatDateRange(request.start, request.end),
               style: theme.textTheme.bodyLarge,
             ),
             Text(
               '${formatDzd(listing.dailyDzd)}/day',
               style: theme.textTheme.bodyLarge,
             ),
+            const Divider(height: 24),
+            Text('Planned activity', style: theme.textTheme.labelLarge),
+            const SizedBox(height: 4),
+            Text(request.activity, style: theme.textTheme.bodyLarge),
             if (pending) ...[
               const SizedBox(height: 16),
               Wrap(
@@ -168,11 +140,12 @@ Future<void> _confirmDecision(
   RequestStatus decision,
 ) async {
   final accept = decision == RequestStatus.accepted;
-  final dates = formatRentalDates(request.start, request.end);
+  final dates = formatDateRange(request.start, request.end);
 
   final ok = await showDialog<bool>(
     context: context,
     builder: (ctx) => AlertDialog(
+      scrollable: true,
       title: Text(accept ? 'Accept request?' : 'Decline request?'),
       content: Text(
         '${request.listing.name}\n$dates\n\n'
