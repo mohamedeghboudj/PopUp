@@ -1,35 +1,49 @@
-# Delivery blueprint
+# Sprint delivery
 
-Three contributors, one Flutter app, one main branch. Sprint 1 is seven calendar days from kickoff. Sprints 2 and 3 are proposed one-week increments, subject to the review after each sprint.
+Sprint 1 was accepted on December 10 on a Samsung Galaxy S25 SM-S931B, One UI 9.0, Android 17. The product owner reported that everything worked perfectly. The merge commit was `d7faa4b`. [Acceptance and APK](https://github.com/mohamedeghboudj/PopUp/issues/4)
 
-| Sprint | Product backlog in priority order | Acceptance at review |
+## The December 12 submission
+
+A renter can reopen PopUp after a restart and see the same quote and host decision. Explore obtains two public listings through a small API. The shell and renter status surface work in English and Arabic. A real pilot notice opens Requests. The app remains usable when the network is unavailable or notifications are declined. We use the existing two-role demo on one Android device.
+
+| Course requirement | Owner | Pass at the demonstration |
 | --- | --- | --- |
-| 1 • Try a rental | Discover a space or equipment item, request dates, review the quote, see status, switch to host, accept or decline, return to renter. Collect feedback. | Install one Android APK and complete the walkthrough offline on a phone. Relaunch clears sample data. |
-| 2 • Share a real booking | Firebase Authentication, Firestore listings and requests, host ownership, rules, private access details, duplicate-safe submission, atomic acceptance and cancellation. Cover overlapping rentals and permission denials in emulator tests. | Two accounts on different devices observe the same accepted request. Only one competing acceptance can reserve a listing-day. |
-| 3 • Release to a small pilot | Basic listing submission/review, reporting, English UX and Arabic RTL check, accessible forms, network recovery, signed Android test distribution, consent and feedback. Fix blockers before expanding to 10–20 volunteers. | Install a versioned candidate, test renter and host journeys on devices, record feedback and decide whether to expand or roll back. |
+| Cubit | Wissal | The renter and host see the same committed state. Loading, success and failed writes are distinguishable. |
+| Local database | Wissal | SQLite retains the original listing, dates, activity, quoted rate and decision after force-stop and relaunch. Duplicate submits and terminal decisions are rejected. |
+| Minimal localization | Aymen | Switch Android between English and Arabic. The tab labels and renter status/empty surface change language and direction. Show an RTL screenshot. |
+| Partial backend | Mohamed | A phone calls GET /v1/listings through a laptop API. Change a server-side listing rate, reload, then interrupt the API and show recovery. |
+| Minimal external services | Mohamed | The API obtains the two synthetic listings from Cloud Firestore. Compare the cloud document, endpoint and phone. Use the emulator for development. The included JSON fixture is an independent test double. |
+| Minimal FCM | Aymen | A console notification reaches the test phone. Show foreground feedback and open Requests from a background/cold notification. Capture evidence without the registration token. |
 
-### Sprint 1 ownership
+[Team board](https://github.com/users/mohamedeghboudj/projects/5/views/6) | [Mohamed's guide](sprint%20two/mohamed-catalog.md) | [Wissal's guide](sprint%20two/wissal-persistence.md) | [Aymen's guide](sprint%20two/aymen-language-push.md)
 
-| Owner / ticket | Independent edits | Done when |
-| --- | --- | --- |
-| MOHAMED CHARAF EDDINE DEGHBOUDJ / Discover | `lib/features/explore/`, `test/explore/` | Cards for both listing types, details, commune, daily DZD, distinct space/equipment facts. The request action opens the agreed request form. Widget tests verify both details and the selected listing passed to the form. |
-| WISSAL OULEM / Request | `lib/features/requests/`, `test/requests/` | Request form selects valid inclusive dates, requires activity, shows daily rate × days plus a disclosed 10% demo fee, and submits once. Requests shows pending, accepted and declined. Tests cover empty activity, reversed/past dates, same-day totals and a second tap. |
-| AYMEN ZAHZOUH / Host | `lib/features/host/`, `test/host/` | Host inbox handles empty, pending and decided requests. Accept or decline with confirmation. A final decision cannot be applied twice. Widget tests seed the shared Cubit directly and verify both decisions. |
+## Sequence and shared boundaries
 
-### Integration contract
+- **Dec 10** — review the setup PR, branch by issue, run the fixture API and tests, register the Firebase project. Mohamed builds #13 from the catalogue contract, Wissal builds #14 from the store contract, and Aymen uses ARBs and synthetic messages for #15. Aymen owns messaging and the navigation shell; Wissal owns root persistence injection. Keep those edits in separate hunks and merge the setup first.
+- **Dec 11** — integrate the three slices through small PRs. Capture physical-device persistence, API data, screenshots and a real notification. Rehearse the offline and permission-denied cases. A team member other than the last pusher reviews each PR.
+- **Dec 12** — freeze the merged revision, run analysis, unit/widget tests and both Android integration paths, build the main APK and collect the six pieces of evidence in #16. The course calls this its first submission. It is the team's second increment. The demonstration and Cubit/BLoC challenge fall in the Dec 12–18 window.
 
-The baseline includes two immutable listings, one Cubit per app session, and an IndexedStack shell. Explore owns listing presentation. Requests owns the compose route and status list. Host owns the decision UI. Each feature can mount its own widget with a fresh Cubit and fixed fixtures. Keep native files, dependencies, CI and shared state under one integration owner (Mohamed). Use the fields and entry points in `lib/shared/marketplace.dart` and the compose page as the contract. Extend them in a dedicated small PR if pilot feedback requires it. Team members can work simultaneously after branching from the initial commit.
+Screens dispatch commands. Cubits own state and invoke injected repositories. SQLite stores local rental snapshots; the backend returns only public catalogue fields. Flutter does not connect to the remote database. Notification handling selects an existing tab and cannot modify bookings. The root owns dependencies; constructor injection and BlocProvider suffice for this increment. Use typed failure reasons, real asynchronous loading, disabled repeat submission and confirmation for terminal actions. Put shared configuration and services under `lib/core`, feature data, logic and presentation under `lib/features`, and ARBs under `lib/l10n`. The original marketplace import re-exports the relocated types so feature work can proceed independently.
 
-### Daily delivery
+## Local and Firebase setup
 
-Day 1: install and run the baseline, agree demo criteria, write the first failing test in each slice. Days 2–3: implement by slice and open small draft PRs. Day 4: merge the first passing slices and walk through the merged app. Day 5: complete validation, empty states, duplicate actions and accessibility. Day 6: freeze scope, run a device rehearsal and fix blockers. Day 7: install the artifact from main, run the product-owner review, record feedback in issues and hold a 15-minute retrospective.
+1. In the Flutter repo, run `flutter pub get --enforce-lockfile`, `flutter gen-l10n`, `flutter analyze`, and `flutter test`. Python 3 runs `python -m unittest discover -s backend` and `python backend/serve.py` with no Python packages. In a second terminal visit `http://127.0.0.1:8787/v1/listings`. For USB debugging, run `adb reverse tcp:8787 tcp:8787`. The Android debug network policy allows loopback HTTP. Use HTTPS outside the local demo. The fixture endpoint and translated tab labels ship with setup; integration into Explore, durable writes, translated status content and push receipt are feature acceptance items.
+2. Firebase project `popup-ensia-rentals` is active. Android app `dz.ensia.popup` is registered and its client configuration is in the Android app module. The default Standard database is in Madrid, with deny-all mobile client rules deployed. The backend uses server-side IAM.
+3. For local Firestore development install the Firebase CLI and a compatible JDK, then run `firebase emulators:start --only firestore --project demo-popup` at the repo root. Point the **backend** SDK to `FIRESTORE_EMULATOR_HOST=127.0.0.1:8080` and project `demo-popup`. For the live read use server-side Application Default Credentials with only the Firestore read permissions needed for the demo. Clear the emulator host before the live check. Seed the two public documents through an authorized operator. The local rules file denies all client access; in a real project publish the reviewed rules to the explicitly selected project. [Emulator connection](https://firebase.google.com/docs/emulator-suite/connect_firestore).
+4. Aymen implements notification handling using the registered Android client and PilotMessagingService. Test on a Play-services Android device, using the console's **Send test message**. Use `screen=requests`; the device's private test token belongs only in the console. Capture the UI outcome. There is no account screen or automatic notification sender in this submission. [FCM on Flutter](https://firebase.google.com/docs/cloud-messaging/flutter/receive-messages).
 
-Use a short branch per issue and a PR to main. Author runs format, analyzer and tests. One other teammate reviews. Squash merge after a green Mobile check. Main builds a debug APK for internal feedback. Download from the run's Artifacts section, unzip, install on an Android test phone and record commit, device and outcome. Debug keys on different machines or CI runs may differ. Uninstall an earlier demo before installation if Android reports a signature conflict. Sprint 3 owns the stable, privately held pilot signing key.
+The APK and the backend can run on a phone and a USB-connected laptop for the review. This path requires no paid deployment, Render service, Supabase account, Cloud Functions or Cloud Storage. Daily Firestore quotas apply to the free database. Live FCM needs internet even when the API uses USB.
 
-### Environments and data
+## Course guidance and final backlog
 
-Sprint 1 local and CI use only deterministic in-memory fixtures. Use synthetic data. The Host tab deliberately previews the second role on one device. Sprint 2 adds repository adapters at the Cubit boundary, Firebase emulators for development/CI, then a separate pilot Firebase project. Store public listing data separately from private arrival instructions. Firestore rules and trusted booking transitions must enforce role and ownership. Use one reservation document per listing and local rental day in a transaction, keyed by listing and date. Recheck the quoted price, request status and all requested days before writing. No acceptance while offline. Add SQLite only if a later offline requirement justifies a second persistence layer.
+| Presentation | Application to PopUp |
+| --- | --- |
+| *Releasing Sprint 1*, slides 1–24 | Calendar and six minimums. Explain a concrete Cubit command, emitted state and observing widget in the demonstration. Event-based Bloc is a comparison. |
+| Slides 25–55 | Start from a use case, structure by feature, keep data access behind repos, and validate again at the repository. The slides discourage void/bare-boolean command outcomes. Use an explicit reason so the UI can recover. |
+| Slides 56–98 | Generated ARBs, RTL, reusable confirmations, real progress buttons and actionable feedback. Match existing Figma screens and system safe areas. |
+| Slides 99–114 | Background scheduling and pagination are techniques for a demonstrated need. A read-only catalogue of two items does not warrant polling or pagination. |
+| *External Services*, slides 1–57 | Service injection, background work and a backend boundary. The deck explicitly rejects direct remote database access for the final version (slides 55–57). Keep relational rental data local and serve the small cloud catalogue through an API. |
+| Slides 58–94 | Storage, Firestore, security and repository examples. Treat one-file examples, permissive demo rules and sample credentials as teaching examples. Private data, uploads and background retries need separate design before the pilot. |
+| Slides 95–139 | Distinguish device token/topic, foreground handling, notification taps and a trusted sender. One generic console send suffices for this review. Evaluate targeted transactional push when accounts exist. |
 
-Sprint 3 adds a tagged candidate, controlled distribution, crash reporting and a simple feedback form. Decide consent and retention before enabling analytics. Defer AI, payments, chat and extra frameworks. iOS source is included, with device build/signing verification on macOS before claiming iOS delivery.
-
-[Firebase transaction documentation](https://firebase.google.com/docs/firestore/manage-data/transactions)
+**Final submission: January 8, 2027; final demonstration: week 15.** December 17 is an internal integration checkpoint. #5 covers authenticated identities, ownership and private access via the backend, #6 covers atomic reservation, conflicting dates, expiry and cancellation, #7 covers inventory/moderation, accessibility, RTL and Figma polish, and #8 covers signed distribution, safe monitoring, feedback and the 10–20-user pilot. Evaluate uploads, remote configuration, background sync, pagination and richer motion only where the product requires them. Record any scope change on the product backlog rather than adding unrelated SDKs to the December 12 build.
