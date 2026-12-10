@@ -1,0 +1,16 @@
+{
+  "listings": [
+    {
+      "id": "cafe",
+      "name": "The café corner",
+      "commune": "Hydra",
+      "dailyDzd": 6000
+    },
+    {
+      "id": "projector",
+      "name": "Portable projector",
+      "commune": "Kouba",
+      "dailyDzd": 2000
+    }
+  ]
+}

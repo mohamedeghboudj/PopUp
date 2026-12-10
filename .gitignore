@@ -43,6 +43,16 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+/android/.kotlin/
+
+# Generated from ARBs by flutter gen-l10n / pub get
+/lib/l10n/generated/
+__pycache__/
+.firebase/
+firebase-debug*.log
+firestore-debug.log
+/.venv/
+**/*firebase-adminsdk*.json
 
 # Widget Preview related
 .widget_preview/

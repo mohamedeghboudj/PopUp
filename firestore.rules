@@ -1,0 +1,9 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // The catalog API reads public listing fields through server-side IAM.
+    match /{path=**} {
+      allow read, write: if false;
+    }
+  }
+}

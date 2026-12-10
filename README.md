@@ -13,7 +13,7 @@ flutter devices
 flutter run
 ```
 
-Choose a listing in Explore, request one day, switch to Host, accept or decline, then open Requests. The three tabs share one in-memory Cubit. Restart the process to reset the demo. No credentials or network connection are required at runtime.
+Choose a listing in Explore, enter dates and an activity, confirm a host decision, then open Requests. Sprint 1 was accepted on a Galaxy S25. The Sprint 2 setup adds generated English/Arabic navigation labels, a loopback catalogue API and the data interfaces for the three feature branches. Request persistence and live Firebase delivery are tracked on the [Sprint 2 board](https://github.com/users/mohamedeghboudj/projects/5/views/6).
 
 ## Verify a change
 
