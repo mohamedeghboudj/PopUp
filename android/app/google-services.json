@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "497681623668",
+    "project_id": "popup-ensia-rentals",
+    "storage_bucket": "popup-ensia-rentals.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:497681623668:android:eae9ca9889da5f40f3bf21",
+        "android_client_info": {
+          "package_name": "dz.ensia.popup"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBonsiSdJ_GAyAT6BsJ2EC3w1cxnVvAL1A"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
