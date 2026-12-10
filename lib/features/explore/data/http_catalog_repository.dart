@@ -9,7 +9,7 @@ class HttpCatalogRepository implements CatalogRepository {
   HttpCatalogRepository(
     this.client,
     this.origin, {
-    this.timeout = const Duration(seconds: 6),
+    this.timeout = const Duration(seconds: 13),
   });
   final http.Client client;
   final Uri origin;

@@ -21,7 +21,7 @@ def fixture_rows():
 
 def firestore_rows(db):
     collection = db.collection("publicListings")
-    docs = db.get_all([collection.document(key) for key in IDS], retry=None, timeout=4)
+    docs = db.get_all([collection.document(key) for key in IDS], retry=None, timeout=10)
     rows = {doc.id: public_row(doc.id, doc.to_dict()) for doc in docs if doc.exists}
     return [rows[key] for key in IDS if key in rows]
 

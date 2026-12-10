@@ -21,7 +21,7 @@ class CatalogSourceTests(unittest.TestCase):
         projector = Mock(id="projector", exists=False)
         db.get_all.return_value = [projector, cafe]
         self.assertEqual(firestore_rows(db), [dict(id="cafe", name="Café", commune="Hydra", dailyDzd=6500)])
-        db.get_all.assert_called_once_with(["cafe", "projector"], retry=None, timeout=4)
+        db.get_all.assert_called_once_with(["cafe", "projector"], retry=None, timeout=10)
         db.get_all.return_value = []
         self.assertEqual(firestore_rows(db), [])
 
