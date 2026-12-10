@@ -96,3 +96,29 @@ sequenceDiagram
     E-->>R: labelled examples and Retry
   end
 ```
+
+## Run the catalogue on your laptop and phone
+
+The server binds to 127.0.0.1:8787. It serves `GET /v1/listings`. For a fixture run, open a terminal in the Flutter checkout and run `python backend/serve.py`. Leave this terminal open. For a Firestore-backed run, prepare an isolated Python environment in PowerShell:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python -m pip install -r backend/requirements.txt
+```
+
+Choose the source before starting the server. For an emulator, run `firebase emulators:start --only firestore --project demo-popup` in another terminal and set `$env:FIRESTORE_EMULATOR_HOST='127.0.0.1:8080'` and `$catalogProject='demo-popup'` in the server terminal. For the live database, remove the emulator setting with `Remove-Item Env:FIRESTORE_EMULATOR_HOST -ErrorAction SilentlyContinue`, set `$catalogProject='popup-ensia-rentals'` and authenticate on the laptop with `gcloud auth application-default login`. The operator seeding the database requires document create access. An account running the API needs only read access. Firebase CLI login manages the Firebase project; the Python SDK uses Application Default Credentials.
+
+```powershell
+.\.venv\Scripts\python backend/seed_catalog.py --project $catalogProject
+.\.venv\Scripts\python backend/serve.py --firestore-project $catalogProject
+```
+
+Seeding creates missing rows and preserves existing rates. To inspect the public output, run `Invoke-RestMethod http://127.0.0.1:8787/v1/listings | ConvertTo-Json -Depth 4`. Connect the Android device by USB with debugging enabled. Run `adb reverse tcp:8787 tcp:8787` and then `flutter run --dart-define=POPUP_API_BASE_URL=http://127.0.0.1:8787`. A successful load shows **Refresh listings**. A failed load shows **Retry** and explicitly labels the bundled examples. From an unconfigured build Explore always opens with the offline catalogue.
+
+For the changed-price device test, temporarily set `publicListings/cafe.dailyDzd` to the integer 6500 in your test source. Run the following against the attached Android target. Restore the original value after the test. A fresh seed deliberately leaves existing values alone.
+
+```sh
+flutter test integration_test/catalog_api_test.dart -d DEVICE_ID --dart-define=POPUP_API_BASE_URL=http://127.0.0.1:8787 --dart-define=POPUP_EXPECT_CAFE_DZD=6500
+```
+
+Run the rental journey separately with `flutter test integration_test/rental_flow_test.dart -d DEVICE_ID`. The CI artifact uses the default offline configuration. Build the connected-demo APK with `flutter build apk --debug --dart-define=POPUP_API_BASE_URL=http://127.0.0.1:8787`. Once #15 merges, include `--dart-define=POPUP_ENABLE_FCM=true` for the push demonstration. Stop the laptop server with Ctrl+C when finished.
