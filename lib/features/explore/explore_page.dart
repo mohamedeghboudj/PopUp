@@ -1,24 +1,80 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:http/http.dart' as http;
 
+import '../../core/config/demo_config.dart';
 import '../../shared/marketplace.dart';
+import 'data/catalog_repository.dart';
+import 'data/http_catalog_repository.dart';
+import 'logic/catalog_cubit.dart';
 import 'listing_details_page.dart';
 import 'listing_presentation.dart';
 
-class ExplorePage extends StatelessWidget {
-  const ExplorePage({super.key});
+class ExplorePage extends StatefulWidget {
+  const ExplorePage({super.key, this.repository});
+  final CatalogRepository? repository;
   @override
-  Widget build(BuildContext context) => ListView(
-    padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-    children: [
-      Text(
-        'Rent by the day',
-        style: Theme.of(context).textTheme.headlineMedium,
-      ),
-      const SizedBox(height: 4),
-      const Text('Spaces and equipment in Algiers'),
-      const SizedBox(height: 16),
-      for (final listing in demoListings) _ListingCard(listing: listing),
-    ],
+  State<ExplorePage> createState() => _ExplorePageState();
+}
+
+class _ExplorePageState extends State<ExplorePage> {
+  http.Client? client;
+  late final CatalogCubit catalog;
+
+  @override
+  void initState() {
+    super.initState();
+    var source = widget.repository;
+    if (source == null && catalogApiBaseUrl.isNotEmpty) {
+      client = http.Client();
+      source = HttpCatalogRepository(client!, Uri.parse(catalogApiBaseUrl));
+    }
+    catalog = CatalogCubit(source)..refresh();
+  }
+
+  @override
+  void dispose() {
+    catalog.close();
+    client?.close();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => BlocBuilder<CatalogCubit, CatalogState>(
+    bloc: catalog,
+    builder: (context, state) => ListView(
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+      children: [
+        Text(
+          'Rent by the day',
+          style: Theme.of(context).textTheme.headlineMedium,
+        ),
+        const SizedBox(height: 4),
+        const Text('Spaces and equipment in Algiers'),
+        const SizedBox(height: 16),
+        if (state.phase == CatalogPhase.loading)
+          const LinearProgressIndicator(semanticsLabel: 'Loading listings'),
+        if (state.phase == CatalogPhase.unavailable)
+          const Text('Catalogue unavailable. Showing offline examples.'),
+        if (state.phase == CatalogPhase.ready && state.listings.isEmpty)
+          const Text('No listings available. Check again later.'),
+        if (state.phase == CatalogPhase.ready ||
+            state.phase == CatalogPhase.unavailable)
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton.icon(
+              onPressed: catalog.refresh,
+              icon: const Icon(Icons.refresh),
+              label: Text(
+                state.phase == CatalogPhase.unavailable
+                    ? 'Retry'
+                    : 'Refresh listings',
+              ),
+            ),
+          ),
+        for (final listing in state.listings) _ListingCard(listing: listing),
+      ],
+    ),
   );
 }
 

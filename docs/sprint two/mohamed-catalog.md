@@ -33,7 +33,7 @@ A widget displays data and collects a gesture. A Cubit is the object that runs a
 
 **Immutable handoffs.** Both renter and host use `Listing(id, name, commune, dailyDzd)` and `RentalRequest(listing, status, start, end, activity)`. Valid status values are `RequestStatus.pending`, `.accepted` and `.declined`. Explore constructs `RequestAction(listing: listing)` with the exact row shown. The state adapter constructs `RequestsView(requests: List<RentalRequest>)`. The view requires neither SQLite nor an HTTP server. A notification can select tab 1; it has no authority to insert a request or approve it. Extend these boundaries on a shared PR before changing another owner's callers.
 
-**External services.** The active Firebase project is `popup-ensia-rentals`. Android package `dz.ensia.popup` is registered as `1:497681623668:android:eae9ca9889da5f40f3bf21`. The default Standard Firestore database is in Madrid (`europe-southwest1`). Client reads/writes are denied by deployed rules. Android client configuration lives at `android/app/google-services.json` and Gradle generates the resources. The laptop API reads two public documents through server-side credentials. The phone calls the API over USB. FCM uses the phone's internet connection. Real FCM receipt belongs to #15; seed/read evidence belongs to #13. A teammate developing storage needs neither a Firebase login nor a network connection after installing Flutter dependencies.
+**External services.** The active Firebase project is `popup-ensia-rentals`. Android package `dz.ensia.popup` is registered as `1:497681623668:android:eae9ca9889da5f40f3bf21`. The default Standard Firestore database is in Madrid (`europe-southwest1`). Client reads/writes are denied by deployed rules. Android client configuration lives at `android/app/google-services.json` and Gradle generates the resources. The laptop API reads two public documents through server-side credentials. The phone calls the API over USB. FCM uses the phone's internet connection. Real FCM receipt belongs to #15; the live API returned HTTP 200 for the seeded café (6,000 DZD/day) and projector (2,000 DZD/day). A teammate developing storage needs neither a Firebase login nor a network connection after installing Flutter dependencies.
 
 ## Start your branch and see a working app
 
@@ -96,3 +96,29 @@ sequenceDiagram
     E-->>R: labelled examples and Retry
   end
 ```
+
+## Run the catalogue on your laptop and phone
+
+The server binds to 127.0.0.1:8787. It serves `GET /v1/listings`. For a fixture run, open a terminal in the Flutter checkout and run `python backend/serve.py`. Leave this terminal open. For a Firestore-backed run, prepare an isolated Python environment in PowerShell:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python -m pip install -r backend/requirements.txt
+```
+
+Choose the source before starting the server. For an emulator, run `firebase emulators:start --only firestore --project demo-popup` in another terminal and set `$env:FIRESTORE_EMULATOR_HOST='127.0.0.1:8080'` and `$catalogProject='demo-popup'` in the server terminal. For the live database, remove the emulator setting with `Remove-Item Env:FIRESTORE_EMULATOR_HOST -ErrorAction SilentlyContinue`, set `$catalogProject='popup-ensia-rentals'` and authenticate on the laptop with `gcloud auth application-default login`. The operator seeding the database requires document create access. An account running the API needs only read access. Firebase CLI login manages the Firebase project; the Python SDK uses Application Default Credentials.
+
+```powershell
+.\.venv\Scripts\python backend/seed_catalog.py --project $catalogProject
+.\.venv\Scripts\python backend/serve.py --firestore-project $catalogProject
+```
+
+Seeding creates missing rows and preserves existing rates. To inspect the public output, run `Invoke-RestMethod http://127.0.0.1:8787/v1/listings | ConvertTo-Json -Depth 4`. Connect the Android device by USB with debugging enabled. Run `adb reverse tcp:8787 tcp:8787` and then `flutter run --dart-define=POPUP_API_BASE_URL=http://127.0.0.1:8787`. A successful load shows **Refresh listings**. A failed load shows **Retry** and explicitly labels the bundled examples. From an unconfigured build Explore always opens with the offline catalogue.
+
+For the changed-price device test, temporarily set `publicListings/cafe.dailyDzd` to the integer 6500 in your test source. Run the following against the attached Android target. Restore the original value after the test. A fresh seed deliberately leaves existing values alone.
+
+```sh
+flutter test integration_test/catalog_api_test.dart -d DEVICE_ID --dart-define=POPUP_API_BASE_URL=http://127.0.0.1:8787 --dart-define=POPUP_EXPECT_CAFE_DZD=6500
+```
+
+Run the rental journey separately with `flutter test integration_test/rental_flow_test.dart -d DEVICE_ID`. The CI artifact uses the default offline configuration. Build the connected-demo APK with `flutter build apk --debug --dart-define=POPUP_API_BASE_URL=http://127.0.0.1:8787`. Once #15 merges, include `--dart-define=POPUP_ENABLE_FCM=true` for the push demonstration. Stop the laptop server with Ctrl+C when finished.
