@@ -2,5 +2,60 @@
   "@@locale": "ar",
   "exploreTab": "استكشف",
   "requestsTab": "الطلبات",
-  "hostTab": "المضيف"
+  "hostTab": "المضيف",
+  "requestsEmptyTitle": "لا توجد طلبات بعد",
+  "requestsEmptyBody": "عند طلب مساحة أو معدات ستظهر حالتها هنا.",
+  "requestsHeading": "فعاليتك القادمة.",
+  "requestsFooter": "حالة طلبك تظهر هنا دائمًا.",
+  "statusPending": "قيد الانتظار",
+  "statusAccepted": "مقبول",
+  "statusDeclined": "مرفوض",
+  "helperPending": "بانتظار قرار المضيف. التواريخ غير محجوزة بعد.",
+  "helperAccepted": "قبل المضيف طلبك.",
+  "helperDeclined": "رفض المضيف هذا الطلب.",
+  "requestLocation": "{commune}، الجزائر",
+  "@requestLocation": {
+    "placeholders": {
+      "commune": { "type": "String" }
+    }
+  },
+  "requestDates": "{start} – {end}",
+  "@requestDates": {
+    "placeholders": {
+      "start": { "type": "DateTime", "format": "yMMMd" },
+      "end": { "type": "DateTime", "format": "yMMMd" }
+    }
+  },
+  "requestDate": "{date}",
+  "@requestDate": {
+    "placeholders": {
+      "date": { "type": "DateTime", "format": "yMMMd" }
+    }
+  },
+  "requestDuration": "{days, plural, =1{يوم واحد} =2{يومان} few{{days} أيام} many{{days} يومًا} other{{days} يوم}}",
+  "@requestDuration": {
+    "placeholders": {
+      "days": { "type": "int" }
+    }
+  },
+  "requestSummary": "{dates} / {duration}",
+  "@requestSummary": {
+    "placeholders": {
+      "dates": { "type": "String" },
+      "duration": { "type": "String" }
+    }
+  },
+  "requestTotal": "الإجمالي التقديري: {amount} د.ج",
+  "@requestTotal": {
+    "placeholders": {
+      "amount": { "type": "int", "format": "decimalPattern" }
+    }
+  },
+    "pilotNoticeForeground": "لديك تحديث جديد على طلباتك.",
+  "pilotNoticeView": "عرض",
+  "pilotPermissionDenied": "الإشعارات متوقفة. يمكنك متابعة استخدام PopUp ومراجعة الطلبات في أي وقت.",
+  "pilotCopyToken": "نسخ رمز الاختبار",
+  "pilotOptInBody": "احصل على إشعار عند وصول أخبار عن طلباتك.",
+  "pilotOptInAction": "تفعيل",
+  "pilotOptInDismiss": "لاحقًا"
 }
