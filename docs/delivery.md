@@ -46,7 +46,7 @@ The APK and the backend can run on a phone and a USB-connected laptop for the re
 | Slides 58–94 | Storage, Firestore, security and repository examples. Treat one-file examples, permissive demo rules and sample credentials as teaching examples. Private data, uploads and background retries need separate design before the pilot. |
 | Slides 95–139 | Distinguish device token/topic, foreground handling, notification taps and a trusted sender. One generic console send suffices for this review. Evaluate targeted transactional push when accounts exist. |
 
-**Final submission: January 8, 2027; final demonstration: week 15.** December 17 is an internal integration checkpoint. #5 covers authenticated identities, ownership and private access via the backend, #6 covers atomic reservation, conflicting dates, expiry and cancellation, #7 covers inventory/moderation, accessibility, RTL and Figma polish, and #8 covers signed distribution, safe monitoring, feedback and the 10–20-user pilot. Evaluate uploads, remote configuration, background sync, pagination and richer motion only where the product requires them. Record any scope change on the product backlog rather than adding unrelated SDKs to the December 12 build.
+**Final submission January 8, 2027.** Sprint 3 runs December 13–26 and delivers the hosted two-phone rental, with an early connectivity check on December 17. Sprint 4 runs December 27–January 8 and delivers moderation, offline draft sync, transactional notifications, consent-based measurement and a signed pilot. The final demonstration is in week 15. The Sprint 2 USB submission and six acceptance checks remain scheduled for December 12. [Decisions, owners and backlog](roadmap.md)
 
 ## Run the catalogue on your laptop and phone
 
