@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../core/services/pilot_messaging_service.dart';
 import '../l10n/generated/app_localizations.dart';
 import 'home_shell.dart';
 import '../shared/marketplace.dart';
 
 class PopUpApp extends StatelessWidget {
-  const PopUpApp({super.key});
+  const PopUpApp({super.key, this.messaging});
+  final PilotMessagingService? messaging;
   @override
   Widget build(BuildContext context) => BlocProvider(
     create: (_) => MarketplaceCubit(),
@@ -19,7 +21,7 @@ class PopUpApp extends StatelessWidget {
         colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xff106b56)),
         useMaterial3: true,
       ),
-      home: const HomeShell(),
+      home: HomeShell(messaging: messaging),
     ),
   );
 }
