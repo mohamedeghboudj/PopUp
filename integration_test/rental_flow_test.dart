@@ -49,7 +49,7 @@ void main() {
         tester,
         action: action,
         status: label,
-        expectedTotal: '${formatDzd(total)} DZD',
+        expectedTotal: formatDzd(total),
       );
 
       await database.close();
