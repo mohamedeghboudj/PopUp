@@ -44,14 +44,14 @@ class RentalDatabase {
         onCreate: (db, version) async {
           await db.execute('''
             CREATE TABLE $tableName (
-              listing_id TEXT PRIMARY KEY,
-              listing_name TEXT NOT NULL,
-              commune TEXT NOT NULL,
-              daily_dzd INTEGER NOT NULL,
-              start_day TEXT NOT NULL,
-              end_day TEXT NOT NULL,
-              activity TEXT NOT NULL,
-              status TEXT NOT NULL
+              listing_id TEXT PRIMARY KEY NOT NULL CHECK (length(trim(listing_id)) > 0),
+              listing_name TEXT NOT NULL CHECK (length(trim(listing_name)) > 0),
+              commune TEXT NOT NULL CHECK (length(trim(commune)) > 0),
+              daily_dzd INTEGER NOT NULL CHECK (daily_dzd > 0),
+              start_day TEXT NOT NULL CHECK (length(start_day) = 10),
+              end_day TEXT NOT NULL CHECK (length(end_day) = 10),
+              activity TEXT NOT NULL CHECK (length(trim(activity)) > 0),
+              status TEXT NOT NULL CHECK (status IN ('pending', 'accepted', 'declined'))
             )
           ''');
         },

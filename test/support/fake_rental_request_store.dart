@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:popup/features/requests/data/rental_request_store.dart';
-import 'package:popup/features/requests/data/sqlite_rental_request_store.dart';
 import 'package:popup/shared/marketplace.dart';
 
 /// In-memory [RentalRequestStore] for fast unit and widget tests.

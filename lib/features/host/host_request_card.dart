@@ -175,6 +175,8 @@ class _ConfirmDecisionDialogState extends State<_ConfirmDecisionDialog> {
     if (!mounted) return;
     if (result.succeeded) {
       Navigator.pop(context, true);
+    } else if (result.failure == RentalFailure.conflict) {
+      Navigator.pop(context, false);
     } else {
       setState(() {
         _saving = false;

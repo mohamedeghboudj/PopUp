@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:popup/core/database/rental_database.dart';
+import 'package:popup/features/requests/data/rental_request_store.dart';
 import 'package:popup/features/requests/data/sqlite_rental_request_store.dart';
 import 'package:popup/shared/marketplace.dart';
 
@@ -79,6 +80,26 @@ void main() {
           RentalFailure.conflict,
         ),
       ),
+    );
+
+    final raw2 = await db2.open();
+    await expectLater(
+      raw2.rawInsert(
+        "INSERT INTO ${RentalDatabase.tableName} VALUES ('bad1', 'Bad', 'Hydra', 0, '2026-12-12', '2026-12-12', 'Test', 'pending')",
+      ),
+      throwsException,
+    );
+    await expectLater(
+      raw2.rawInsert(
+        "INSERT INTO ${RentalDatabase.tableName} VALUES ('bad2', 'Bad', 'Hydra', 1000, '2026-12-12', '2026-12-12', 'Test', 'unknown')",
+      ),
+      throwsException,
+    );
+    await expectLater(
+      raw2.rawInsert(
+        "INSERT INTO ${RentalDatabase.tableName} VALUES (NULL, 'Bad', 'Hydra', 1000, '2026-12-12', '2026-12-12', 'Test', 'pending')",
+      ),
+      throwsException,
     );
 
     await db2.close();

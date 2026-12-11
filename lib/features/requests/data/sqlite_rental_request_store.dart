@@ -5,18 +5,6 @@ import '../../../shared/marketplace.dart';
 import '../request_rules.dart';
 import 'rental_request_store.dart';
 
-/// Typed persistence failure raised by [RentalRequestStore] implementations.
-class RentalStoreException implements Exception {
-  const RentalStoreException(this.failure, [this.message]);
-
-  final RentalFailure failure;
-  final String? message;
-
-  @override
-  String toString() =>
-      'RentalStoreException(${failure.name}${message == null ? '' : ': $message'})';
-}
-
 /// SQLite-backed implementation of [RentalRequestStore].
 class SqliteRentalRequestStore implements RentalRequestStore {
   SqliteRentalRequestStore(this._database);
