@@ -163,40 +163,59 @@ void main() {
     expect(find.byKey(ValueKey('host-decline-$id')), findsNothing);
   });
 
-  testWidgets('stale decision conflict reloads and shows Declined', (
-    tester,
-  ) async {
-    final store = FakeRentalRequestStore([
-      RentalRequest(
-        demoListings.first,
-        RequestStatus.pending,
-        day,
-        day,
-        candles,
-      ),
-    ]);
-    final cubit = MarketplaceCubit(store);
-    addTearDown(cubit.close);
-    await cubit.load();
+  for (final failRefresh in [false, true]) {
+    testWidgets(
+      failRefresh
+          ? 'host can retry a failed conflict refresh without resending a decision'
+          : 'stale decision conflict reloads and shows Declined',
+      (tester) async {
+        final store = FakeRentalRequestStore([
+          RentalRequest(
+            demoListings.first,
+            RequestStatus.pending,
+            day,
+            day,
+            candles,
+          ),
+        ]);
+        final cubit = MarketplaceCubit(store);
+        addTearDown(cubit.close);
+        await cubit.load();
 
-    await tester.pumpWidget(
-      BlocProvider.value(
-        value: cubit,
-        child: const MaterialApp(home: Scaffold(body: HostPage())),
-      ),
+        await tester.pumpWidget(
+          BlocProvider.value(
+            value: cubit,
+            child: const MaterialApp(home: Scaffold(body: HostPage())),
+          ),
+        );
+
+        final id = demoListings.first.id;
+        await store.decide(id, RequestStatus.declined);
+        store.failOnLoad = failRefresh;
+
+        await tester.tap(find.byKey(ValueKey('host-accept-$id')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('host-confirm')));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Accept request?'), findsNothing);
+        if (failRefresh) {
+          expect(
+            find.text('Could not refresh saved requests.'),
+            findsOneWidget,
+          );
+          expect(find.byKey(ValueKey('host-accept-$id')), findsNothing);
+          expect(find.byKey(ValueKey('host-decline-$id')), findsNothing);
+          store.failOnLoad = false;
+          store.failOnDecide = true;
+          await tester.tap(find.text('Retry'));
+          await tester.pumpAndSettle();
+          expect(cubit.state.phase, RentalPhase.ready);
+        }
+        expect(find.text('Declined'), findsOneWidget);
+        expect(find.byKey(ValueKey('host-accept-$id')), findsNothing);
+        expect(find.byKey(ValueKey('host-decline-$id')), findsNothing);
+      },
     );
-
-    final id = demoListings.first.id;
-    await store.decide(id, RequestStatus.declined);
-
-    await tester.tap(find.byKey(ValueKey('host-accept-$id')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('host-confirm')));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Accept request?'), findsNothing);
-    expect(find.text('Declined'), findsOneWidget);
-    expect(find.byKey(ValueKey('host-accept-$id')), findsNothing);
-    expect(find.byKey(ValueKey('host-decline-$id')), findsNothing);
-  });
+  }
 }

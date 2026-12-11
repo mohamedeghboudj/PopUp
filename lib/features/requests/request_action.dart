@@ -15,17 +15,16 @@ class RequestAction extends StatelessWidget {
       BlocBuilder<MarketplaceCubit, RentalState>(
         builder: (context, state) {
           final sent = state.requests.any((r) => r.listing.id == listing.id);
-          final loading =
-              state.phase == RentalPhase.loading && state.requests.isEmpty;
-          final failedInitialLoad =
-              state.phase == RentalPhase.failed && state.requests.isEmpty;
+          final loading = state.phase == RentalPhase.loading;
 
-          if (failedInitialLoad) {
+          if (state.phase == RentalPhase.failed) {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(
-                  'Could not load saved requests.',
+                  state.requests.isEmpty
+                      ? 'Could not load saved requests.'
+                      : 'Could not refresh saved requests.',
                   style: Theme.of(context).textTheme.bodyMedium
                       ?.copyWith(color: Theme.of(context).colorScheme.error),
                 ),

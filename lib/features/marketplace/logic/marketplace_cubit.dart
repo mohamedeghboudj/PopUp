@@ -14,7 +14,6 @@ class MarketplaceCubit extends Cubit<RentalState> {
 
   final RentalRequestStore _store;
   Future<void> _pending = Future<void>.value();
-  bool _restored = false;
 
   Future<T> _serialize<T>(Future<T> Function() operation) {
     final completer = Completer<T>();
@@ -29,13 +28,14 @@ class MarketplaceCubit extends Cubit<RentalState> {
   }
 
   /// Restores persisted requests from [_store] into state.
-  Future<RentalResult> load() => _serialize(() async {
+  Future<RentalResult> load() => _serialize(_restore);
+
+  Future<RentalResult> _restore() async {
     if (!isClosed) {
       emit(RentalState(RentalPhase.loading, state.requests));
     }
     try {
       final loaded = await _store.load();
-      _restored = true;
       if (!isClosed) {
         emit(RentalState(RentalPhase.ready, loaded));
       }
@@ -51,7 +51,7 @@ class MarketplaceCubit extends Cubit<RentalState> {
       }
       return const RentalResult.failed(RentalFailure.storage);
     }
-  });
+  }
 
   /// Submits and persists a new pending rental request for [listing].
   Future<RentalResult> request(
@@ -60,7 +60,7 @@ class MarketplaceCubit extends Cubit<RentalState> {
     DateTime? end,
     String activity = 'Demo rental',
   }) => _serialize(() async {
-    if (!_restored) {
+    if (state.phase != RentalPhase.ready) {
       return const RentalResult.failed(RentalFailure.storage);
     }
 
@@ -105,7 +105,7 @@ class MarketplaceCubit extends Cubit<RentalState> {
   /// Records a terminal host decision for a pending request.
   Future<RentalResult> decide(String listingId, RequestStatus decision) =>
       _serialize(() async {
-        if (!_restored) {
+        if (state.phase != RentalPhase.ready) {
           return const RentalResult.failed(RentalFailure.storage);
         }
         if (listingId.trim().isEmpty || decision == RequestStatus.pending) {
@@ -135,14 +135,7 @@ class MarketplaceCubit extends Cubit<RentalState> {
           return const RentalResult.success();
         } on RentalStoreException catch (e) {
           if (e.failure == RentalFailure.conflict) {
-            try {
-              final fresh = await _store.load();
-              if (!isClosed) {
-                emit(RentalState(RentalPhase.ready, fresh));
-              }
-            } catch (_) {
-              // Keep last committed state if refresh fails.
-            }
+            await _restore();
           }
           return RentalResult.failed(e.failure);
         } catch (_) {

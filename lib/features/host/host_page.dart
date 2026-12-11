@@ -14,10 +14,10 @@ class HostPage extends StatelessWidget {
       color: theme.colorScheme.surface,
       child: BlocBuilder<MarketplaceCubit, RentalState>(
         builder: (context, state) {
-          if (state.phase == RentalPhase.loading && state.requests.isEmpty) {
+          if (state.phase == RentalPhase.loading) {
             return const Center(child: CircularProgressIndicator());
           }
-          if (state.phase == RentalPhase.failed && state.requests.isEmpty) {
+          if (state.phase == RentalPhase.failed) {
             return Center(
               child: Padding(
                 padding: const EdgeInsets.all(24),
@@ -25,7 +25,9 @@ class HostPage extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      'Could not load saved requests.',
+                      state.requests.isEmpty
+                          ? 'Could not load saved requests.'
+                          : 'Could not refresh saved requests.',
                       style: theme.textTheme.titleMedium,
                     ),
                     const SizedBox(height: 12),
