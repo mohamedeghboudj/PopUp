@@ -115,6 +115,28 @@ const _monthNames = [
   'Dec',
 ];
 
+/// Formats a calendar date as `YYYY-MM-DD`.
+String formatIsoDate(DateTime date) {
+  final d = toLocalDate(date);
+  final month = d.month.toString().padLeft(2, '0');
+  final day = d.day.toString().padLeft(2, '0');
+  return '${d.year}-$month-$day';
+}
+
+/// Parses a strict `YYYY-MM-DD` string into a local calendar midnight date.
+DateTime? parseIsoDate(String value) {
+  final match = RegExp(r'^(\d{4})-(\d{2})-(\d{2})$').firstMatch(value);
+  if (match == null) return null;
+  final year = int.parse(match.group(1)!);
+  final month = int.parse(match.group(2)!);
+  final day = int.parse(match.group(3)!);
+  final parsed = DateTime(year, month, day);
+  if (parsed.year != year || parsed.month != month || parsed.day != day) {
+    return null;
+  }
+  return parsed;
+}
+
 /// Formats a calendar date as `d MMM yyyy` (e.g. `1 Dec 2026`).
 String formatShortDate(DateTime date) =>
     '${date.day} ${_monthNames[date.month - 1]} ${date.year}';

@@ -30,6 +30,7 @@ class _RequestFormPageState extends State<RequestFormPage> {
   DateTimeRange? _selectedRange;
   AutovalidateMode _autovalidateMode = AutovalidateMode.disabled;
   bool _submitting = false;
+  String? _submitError;
 
   DateTime get _today => toLocalDate((widget.now ?? DateTime.now)());
 
@@ -68,7 +69,7 @@ class _RequestFormPageState extends State<RequestFormPage> {
     field.didChange(normalized);
   }
 
-  void _submit() {
+  Future<void> _submit() async {
     if (_submitting) return;
     final form = _formKey.currentState;
     if (form == null) return;
@@ -81,17 +82,43 @@ class _RequestFormPageState extends State<RequestFormPage> {
     final range = _selectedRange;
     if (range == null) return;
     final cubit = context.read<MarketplaceCubit>();
-    if (cubit.state.any((r) => r.listing.id == widget.listing.id)) return;
+    if (cubit.state.requests.any((r) => r.listing.id == widget.listing.id)) {
+      setState(() {
+        _submitError = _failureMessage(RentalFailure.duplicate);
+      });
+      return;
+    }
 
-    _submitting = true;
-    cubit.request(
+    setState(() {
+      _submitting = true;
+      _submitError = null;
+    });
+
+    final result = await cubit.request(
       widget.listing,
       start: toLocalDate(range.start),
       end: toLocalDate(range.end),
       activity: _activityController.text.trim(),
     );
-    Navigator.of(context).pop();
+    if (!mounted) return;
+    if (result.succeeded) {
+      Navigator.of(context).pop();
+    } else {
+      setState(() {
+        _submitting = false;
+        _submitError = _failureMessage(result.failure!);
+      });
+    }
   }
+
+  String _failureMessage(RentalFailure failure) => switch (failure) {
+    RentalFailure.duplicate =>
+      'A request for this listing is already recorded.',
+    RentalFailure.invalid => 'Check your rental dates and activity details.',
+    RentalFailure.conflict => 'This request can no longer be updated.',
+    RentalFailure.storage =>
+      'Could not save your request locally. Please try again.',
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -218,7 +245,9 @@ class _RequestFormPageState extends State<RequestFormPage> {
                           children: [
                             InkWell(
                               key: const ValueKey('request-dates'),
-                              onTap: () => _pickDates(field),
+                              onTap: _submitting
+                                  ? null
+                                  : () => _pickDates(field),
                               borderRadius: BorderRadius.circular(12),
                               child: ConstrainedBox(
                                 constraints: const BoxConstraints(
@@ -284,6 +313,7 @@ class _RequestFormPageState extends State<RequestFormPage> {
                       TextFormField(
                         key: const ValueKey('request-activity'),
                         controller: _activityController,
+                        enabled: !_submitting,
                         validator: validateActivity,
                         minLines: 2,
                         maxLines: 4,
@@ -404,20 +434,47 @@ class _RequestFormPageState extends State<RequestFormPage> {
                   color: Colors.white,
                   border: Border(top: BorderSide(color: _line)),
                 ),
-                child: FilledButton(
-                  key: const ValueKey('request-submit'),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: _teal,
-                    minimumSize: const Size.fromHeight(52),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (_submitError != null) ...[
+                      Text(
+                        _submitError!,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: colors.error,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                    ],
+                    FilledButton(
+                      key: const ValueKey('request-submit'),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: _teal,
+                        minimumSize: const Size.fromHeight(52),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                      ),
+                      onPressed: _submitting ? null : _submit,
+                      child: _submitting
+                          ? const SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2.5,
+                                color: Colors.white,
+                              ),
+                            )
+                          : const Text(
+                              'Send request',
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
                     ),
-                  ),
-                  onPressed: _submit,
-                  child: const Text(
-                    'Send request',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
-                  ),
+                  ],
                 ),
               ),
             ],

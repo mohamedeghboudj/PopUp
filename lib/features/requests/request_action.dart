@@ -12,9 +12,11 @@ class RequestAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      BlocBuilder<MarketplaceCubit, List<RentalRequest>>(
-        builder: (context, requests) {
-          final sent = requests.any((r) => r.listing.id == listing.id);
+      BlocBuilder<MarketplaceCubit, RentalState>(
+        builder: (context, state) {
+          final sent = state.requests.any((r) => r.listing.id == listing.id);
+          final loading =
+              state.phase == RentalPhase.loading && state.requests.isEmpty;
           return FilledButton(
             key: sent ? null : const ValueKey('request-open'),
             style: FilledButton.styleFrom(
@@ -23,7 +25,7 @@ class RequestAction extends StatelessWidget {
                 borderRadius: BorderRadius.circular(16),
               ),
             ),
-            onPressed: sent
+            onPressed: (sent || loading)
                 ? null
                 : () => Navigator.of(context).push(
                     MaterialPageRoute<void>(

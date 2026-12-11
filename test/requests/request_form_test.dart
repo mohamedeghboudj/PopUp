@@ -6,6 +6,8 @@ import 'package:popup/features/requests/request_form_page.dart';
 import 'package:popup/features/requests/request_rules.dart';
 import 'package:popup/shared/marketplace.dart';
 
+import '../support/fake_rental_request_store.dart';
+
 Widget _mountWithCubit(MarketplaceCubit cubit, Widget child) =>
     BlocProvider.value(
       value: cubit,
@@ -50,8 +52,9 @@ void main() {
   testWidgets('entry opens form and invalid submit records zero requests', (
     tester,
   ) async {
-    final cubit = MarketplaceCubit();
+    final cubit = MarketplaceCubit(FakeRentalRequestStore());
     addTearDown(cubit.close);
+    await cubit.load();
 
     await tester.pumpWidget(
       _mountWithCubit(cubit, RequestAction(listing: cafe)),
@@ -71,15 +74,16 @@ void main() {
 
     expect(find.text('Select rental dates.'), findsOneWidget);
     expect(find.text('Describe your planned activity.'), findsOneWidget);
-    expect(cubit.state, isEmpty);
+    expect(cubit.state.requests, isEmpty);
     expect(find.byType(RequestFormPage), findsOneWidget);
   });
 
   testWidgets(
     'correcting fields after failed submit clears errors without sending',
     (tester) async {
-      final cubit = MarketplaceCubit();
+      final cubit = MarketplaceCubit(FakeRentalRequestStore());
       addTearDown(cubit.close);
+      await cubit.load();
       final fixedToday = DateTime(2026, 12, 1);
 
       await tester.pumpWidget(
@@ -107,15 +111,16 @@ void main() {
 
       expect(find.text('Describe your planned activity.'), findsNothing);
       expect(find.text('13,200 DZD'), findsOneWidget);
-      expect(cubit.state, isEmpty);
+      expect(cubit.state.requests, isEmpty);
     },
   );
 
   testWidgets('valid two-day submit shows quote, records once, and pops', (
     tester,
   ) async {
-    final cubit = MarketplaceCubit();
+    final cubit = MarketplaceCubit(FakeRentalRequestStore());
     addTearDown(cubit.close);
+    await cubit.load();
 
     await tester.pumpWidget(
       _mountWithCubit(cubit, RequestAction(listing: cafe)),
@@ -147,8 +152,8 @@ void main() {
     final button = tester.widget<FilledButton>(find.byType(FilledButton));
     expect(button.onPressed, isNull);
 
-    expect(cubit.state, hasLength(1));
-    final recorded = cubit.state.single;
+    expect(cubit.state.requests, hasLength(1));
+    final recorded = cubit.state.requests.single;
     expect(recorded.listing.id, cafe.id);
     expect(recorded.status, RequestStatus.pending);
     expect(recorded.start, today);
@@ -159,8 +164,9 @@ void main() {
   testWidgets('cancelling date picker preserves previous selection', (
     tester,
   ) async {
-    final cubit = MarketplaceCubit();
+    final cubit = MarketplaceCubit(FakeRentalRequestStore());
     addTearDown(cubit.close);
+    await cubit.load();
     final fixedToday = DateTime(2026, 12, 1);
 
     await tester.pumpWidget(
@@ -184,8 +190,9 @@ void main() {
   testWidgets(
     'overnight rollover drops stale initial range and preserves activity',
     (tester) async {
-      final cubit = MarketplaceCubit();
+      final cubit = MarketplaceCubit(FakeRentalRequestStore());
       addTearDown(cubit.close);
+      await cubit.load();
       var currentNow = DateTime(2026, 12, 1);
 
       await tester.pumpWidget(
@@ -234,8 +241,9 @@ void main() {
   testWidgets('back without submitting leaves cubit state unchanged', (
     tester,
   ) async {
-    final cubit = MarketplaceCubit();
+    final cubit = MarketplaceCubit(FakeRentalRequestStore());
     addTearDown(cubit.close);
+    await cubit.load();
 
     await tester.pumpWidget(
       _mountWithCubit(cubit, RequestAction(listing: cafe)),
@@ -252,17 +260,23 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(RequestFormPage), findsNothing);
-    expect(cubit.state, isEmpty);
+    expect(cubit.state.requests, isEmpty);
     expect(find.text('Request dates'), findsOneWidget);
   });
 
   testWidgets('already requested listing disables action and guards submit', (
     tester,
   ) async {
-    final cubit = MarketplaceCubit();
+    final cubit = MarketplaceCubit(FakeRentalRequestStore());
     addTearDown(cubit.close);
+    await cubit.load();
     final today = toLocalDate(DateTime.now());
-    cubit.request(cafe, start: today, end: today, activity: 'First request');
+    await cubit.request(
+      cafe,
+      start: today,
+      end: today,
+      activity: 'First request',
+    );
 
     await tester.pumpWidget(
       _mountWithCubit(cubit, RequestAction(listing: cafe)),
@@ -272,4 +286,49 @@ void main() {
     final button = tester.widget<FilledButton>(find.byType(FilledButton));
     expect(button.onPressed, isNull);
   });
+
+  testWidgets(
+    'storage failure retains input and retries cleanly without popping',
+    (tester) async {
+      final store = FakeRentalRequestStore()..failOnInsert = true;
+      final cubit = MarketplaceCubit(store);
+      addTearDown(cubit.close);
+      await cubit.load();
+      final fixedToday = DateTime(2026, 12, 1);
+
+      await tester.pumpWidget(
+        _mountWithCubit(
+          cubit,
+          RequestFormPage(listing: cafe, now: () => fixedToday),
+        ),
+      );
+
+      await _pickRangeByInput(tester, fixedToday, DateTime(2026, 12, 2));
+      await tester.enterText(
+        find.byKey(const ValueKey('request-activity')),
+        'Retryable workshop',
+      );
+      await tester.tap(find.byKey(const ValueKey('request-submit')));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(RequestFormPage), findsOneWidget);
+      expect(
+        find.text('Could not save your request locally. Please try again.'),
+        findsOneWidget,
+      );
+      final activityField = tester.widget<TextFormField>(
+        find.byKey(const ValueKey('request-activity')),
+      );
+      expect(activityField.controller?.text, 'Retryable workshop');
+      expect(cubit.state.requests, isEmpty);
+
+      store.failOnInsert = false;
+      await tester.tap(find.byKey(const ValueKey('request-submit')));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(RequestFormPage), findsNothing);
+      expect(cubit.state.requests, hasLength(1));
+      expect(cubit.state.requests.single.activity, 'Retryable workshop');
+    },
+  );
 }

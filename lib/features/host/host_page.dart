@@ -12,8 +12,33 @@ class HostPage extends StatelessWidget {
     final theme = Theme.of(context);
     return ColoredBox(
       color: theme.colorScheme.surface,
-      child: BlocBuilder<MarketplaceCubit, List<RentalRequest>>(
-        builder: (context, requests) {
+      child: BlocBuilder<MarketplaceCubit, RentalState>(
+        builder: (context, state) {
+          if (state.phase == RentalPhase.loading && state.requests.isEmpty) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (state.phase == RentalPhase.failed && state.requests.isEmpty) {
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'Could not load saved requests.',
+                      style: theme.textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: 12),
+                    FilledButton(
+                      onPressed: () => context.read<MarketplaceCubit>().load(),
+                      child: const Text('Retry'),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          }
+          final requests = state.requests;
           final pending = requests.where(
             (r) => r.status == RequestStatus.pending,
           );

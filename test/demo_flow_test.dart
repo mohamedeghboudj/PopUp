@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:popup/app/popup_app.dart';
 
+import 'support/fake_rental_request_store.dart';
+
 void main() {
   for (final (action, status) in [
     ('Accept', 'Accepted'),
@@ -10,7 +12,8 @@ void main() {
     testWidgets('renter sees ${status.toLowerCase()} after host confirmation', (
       tester,
     ) async {
-      await tester.pumpWidget(const PopUpApp());
+      await tester.pumpWidget(PopUpApp(store: FakeRentalRequestStore()));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('The café corner'));
       await tester.pumpAndSettle();
       final open = find.byKey(const ValueKey('request-open'));
