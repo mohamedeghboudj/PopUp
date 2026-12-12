@@ -76,18 +76,16 @@ void main() {
       tester.view.physicalSize = const Size(320, 640);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
       await tester.pumpWidget(
-        MediaQuery(
-          data: const MediaQueryData(
-            size: Size(320, 640),
-            textScaler: TextScaler.linear(2.0),
-          ),
-          child: app(locale, [
-            req('a', 'Seed A', RequestStatus.pending, 2),
-            req('b', 'Seed B', RequestStatus.accepted, 1),
-          ]),
-        ),
+        app(locale, [
+          req('a', 'Seed A', RequestStatus.pending, 2),
+          req('b', 'Seed B', RequestStatus.accepted, 1),
+        ]),
       );
+      final context = tester.element(find.byType(RequestsView));
+      expect(MediaQuery.textScalerOf(context).scale(10), 20);
       expect(tester.takeException(), isNull);
     });
   }

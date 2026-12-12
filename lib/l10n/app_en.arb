@@ -33,8 +33,14 @@
       "pilotNoticeForeground": "You have a new update on your requests.",
   "pilotNoticeView": "View",
   "pilotPermissionDenied": "Notifications are off. You can still use PopUp and check Requests anytime.",
-  "pilotCopyToken": "Copy test token",
+  "pilotCopyToken": "Copy test ID",
   "pilotOptInBody": "Get a notice when there is news about your requests.",
   "pilotOptInAction": "Turn on",
-  "pilotOptInDismiss": "Not now"
+  "pilotOptInDismiss": "Not now",
+  "requestsLoading": "Loading requests…",
+  "requestsLoadFailed": "Could not load saved requests.",
+  "requestsRefreshFailed": "Could not refresh saved requests.",
+  "requestsRetry": "Retry",
+  "pilotCopied": "Test ID copied.",
+  "pilotCopyFailed": "The test ID is unavailable. Try again."
 }

@@ -20,6 +20,8 @@ class HomeShell extends StatefulWidget {
 class _HomeShellState extends State<HomeShell> {
   int tab = 0;
   bool _showOptIn = true;
+  bool _enabling = false;
+  bool _canCopy = false;
   StreamSubscription<PilotNotice>? _foregroundSub;
   StreamSubscription<PilotNotice>? _openedSub;
   final _seenForeground = <String>{};
@@ -71,45 +73,63 @@ class _HomeShellState extends State<HomeShell> {
 
   void _goToRequests() {
     if (!mounted) return;
-    Navigator.of(context).popUntil((route) => route.isFirst);
+    final navigator = Navigator.of(context);
+    navigator.popUntil(
+      (route) =>
+          route.isFirst || route.popDisposition == RoutePopDisposition.doNotPop,
+    );
+    if (navigator.canPop()) return;
     setState(() => tab = 1);
   }
 
   Future<void> _optIn() async {
     final messaging = widget.messaging;
-    if (messaging == null) return;
+    if (messaging == null || _enabling) return;
+    setState(() => _enabling = true);
     final granted = await messaging.requestPermission();
     if (!mounted) return;
-    setState(() => _showOptIn = false);
+    setState(() {
+      _enabling = false;
+      _showOptIn = false;
+      _canCopy = granted && kDebugMode;
+    });
     final l10n = AppLocalizations.of(context)!;
     final messenger = ScaffoldMessenger.of(context);
     if (!granted) {
       messenger.showSnackBar(
         SnackBar(content: Text(l10n.pilotPermissionDenied)),
       );
-    } else if (kDebugMode) {
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(l10n.pilotNoticeForeground),
-          action: SnackBarAction(
-            label: l10n.pilotCopyToken,
-            onPressed: () async {
-              final token = await messaging.tokenForDeviceTest();
-              if (token != null) {
-                await Clipboard.setData(ClipboardData(text: token));
-              }
-            },
-          ),
-        ),
-      );
     }
+  }
+
+  Future<void> _copyTestId() async {
+    final id = await widget.messaging?.tokenForDeviceTest();
+    if (!mounted) return;
+    final l10n = AppLocalizations.of(context)!;
+    if (id != null) await Clipboard.setData(ClipboardData(text: id));
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(id == null ? l10n.pilotCopyFailed : l10n.pilotCopied),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     return Scaffold(
-      appBar: AppBar(title: const Text('PopUp')),
+      appBar: AppBar(
+        title: const Text('PopUp'),
+        actions: [
+          if (_canCopy)
+            IconButton(
+              tooltip: l10n.pilotCopyToken,
+              icon: const Icon(Icons.copy),
+              onPressed: _copyTestId,
+            ),
+        ],
+      ),
       body: SafeArea(
         child: Column(
           children: [
@@ -119,12 +139,14 @@ class _HomeShellState extends State<HomeShell> {
                 actions: [
                   TextButton(
                     key: const Key('pilotOptInAction'),
-                    onPressed: _optIn,
+                    onPressed: _enabling ? null : _optIn,
                     child: Text(l10n.pilotOptInAction),
                   ),
                   TextButton(
                     key: const Key('pilotOptInDismiss'),
-                    onPressed: () => setState(() => _showOptIn = false),
+                    onPressed: _enabling
+                        ? null
+                        : () => setState(() => _showOptIn = false),
                     child: Text(l10n.pilotOptInDismiss),
                   ),
                 ],

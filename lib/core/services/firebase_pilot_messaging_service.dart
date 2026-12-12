@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
@@ -61,6 +63,7 @@ class FirebasePilotMessagingService implements PilotMessagingService {
           s.authorizationStatus == AuthorizationStatus.authorized ||
           s.authorizationStatus == AuthorizationStatus.provisional;
       if (granted) {
+        await _messaging.register().timeout(const Duration(seconds: 20));
         await _messaging.setAutoInitEnabled(true);
         _optedIn = true;
       }
@@ -73,10 +76,17 @@ class FirebasePilotMessagingService implements PilotMessagingService {
   @override
   Future<String?> tokenForDeviceTest() async {
     if (!kDebugMode || !_optedIn) return null;
+    final registered = Completer<String>();
+    final subscription = _messaging.onRegistered.listen((id) {
+      if (!registered.isCompleted) registered.complete(id);
+    });
     try {
-      return await _messaging.getToken();
+      await _messaging.register().timeout(const Duration(seconds: 20));
+      return await registered.future.timeout(const Duration(seconds: 15));
     } catch (_) {
       return null;
+    } finally {
+      await subscription.cancel();
     }
   }
 }

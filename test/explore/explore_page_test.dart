@@ -5,13 +5,16 @@ import 'package:popup/features/explore/explore_page.dart';
 import 'package:popup/features/requests/request_action.dart';
 import 'package:popup/shared/marketplace.dart';
 
+import '../support/fake_rental_request_store.dart';
+
 void main() {
   Future<MarketplaceCubit> openExplore(
     WidgetTester tester, {
     double scale = 1,
   }) async {
-    final cubit = MarketplaceCubit();
+    final cubit = MarketplaceCubit(FakeRentalRequestStore());
     addTearDown(cubit.close);
+    await cubit.load();
     await tester.pumpWidget(
       BlocProvider.value(
         value: cubit,
@@ -56,7 +59,7 @@ void main() {
         );
         final action = tester.widget<RequestAction>(find.byType(RequestAction));
         expect(action.listing, same(listing));
-        expect(cubit.state, isEmpty);
+        expect(cubit.state.requests, isEmpty);
       },
     );
   }
@@ -84,7 +87,7 @@ void main() {
         expect(find.byType(ExplorePage), findsOneWidget);
         expect(tester.takeException(), isNull);
       }
-      expect(cubit.state, isEmpty);
+      expect(cubit.state.requests, isEmpty);
     },
   );
 }

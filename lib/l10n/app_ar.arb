@@ -54,8 +54,14 @@
     "pilotNoticeForeground": "لديك تحديث جديد على طلباتك.",
   "pilotNoticeView": "عرض",
   "pilotPermissionDenied": "الإشعارات متوقفة. يمكنك متابعة استخدام PopUp ومراجعة الطلبات في أي وقت.",
-  "pilotCopyToken": "نسخ رمز الاختبار",
+  "pilotCopyToken": "نسخ معرّف الاختبار",
   "pilotOptInBody": "احصل على إشعار عند وصول أخبار عن طلباتك.",
   "pilotOptInAction": "تفعيل",
-  "pilotOptInDismiss": "لاحقًا"
+  "pilotOptInDismiss": "لاحقًا",
+  "requestsLoading": "جارٍ تحميل الطلبات…",
+  "requestsLoadFailed": "تعذّر تحميل الطلبات المحفوظة.",
+  "requestsRefreshFailed": "تعذّر تحديث الطلبات المحفوظة.",
+  "requestsRetry": "إعادة المحاولة",
+  "pilotCopied": "تم نسخ معرّف الاختبار.",
+  "pilotCopyFailed": "معرّف الاختبار غير متاح. حاول مرة أخرى."
 }

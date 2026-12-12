@@ -4,16 +4,19 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:popup/features/host/host_page.dart';
 import 'package:popup/shared/marketplace.dart';
 
+import '../support/fake_rental_request_store.dart';
+
 final day = DateTime(2030, 6, 11);
 const candles = 'Display handmade candles';
 
 Future<MarketplaceCubit> pump(
   WidgetTester tester, {
-  void Function(MarketplaceCubit)? seed,
+  Future<void> Function(MarketplaceCubit)? seed,
 }) async {
-  final cubit = MarketplaceCubit();
+  final cubit = MarketplaceCubit(FakeRentalRequestStore());
   addTearDown(cubit.close);
-  seed?.call(cubit);
+  await cubit.load();
+  await seed?.call(cubit);
   await tester.pumpWidget(
     BlocProvider.value(
       value: cubit,
@@ -23,11 +26,11 @@ Future<MarketplaceCubit> pump(
   return cubit;
 }
 
-void seedCafe(MarketplaceCubit c) =>
+Future<void> seedCafe(MarketplaceCubit c) =>
     c.request(demoListings.first, start: day, end: day, activity: candles);
 
 RequestStatus statusOf(MarketplaceCubit c, String id) =>
-    c.state.firstWhere((r) => r.listing.id == id).status;
+    c.state.requests.firstWhere((r) => r.listing.id == id).status;
 
 void main() {
   testWidgets(
@@ -132,9 +135,9 @@ void main() {
     final a = demoListings.first, b = demoListings.last;
     final cubit = await pump(
       tester,
-      seed: (c) {
-        c.request(a, start: day, end: day, activity: candles);
-        c.request(b, start: day, end: day, activity: 'Run a workshop');
+      seed: (c) async {
+        await c.request(a, start: day, end: day, activity: candles);
+        await c.request(b, start: day, end: day, activity: 'Run a workshop');
       },
     );
     await tester.tap(find.byKey(ValueKey('host-accept-${a.id}')));
@@ -150,13 +153,69 @@ void main() {
     final id = demoListings.first.id;
     await pump(
       tester,
-      seed: (c) {
-        seedCafe(c);
-        c.decide(id, RequestStatus.declined);
+      seed: (c) async {
+        await seedCafe(c);
+        await c.decide(id, RequestStatus.declined);
       },
     );
     expect(find.text('Declined'), findsOneWidget);
     expect(find.byKey(ValueKey('host-accept-$id')), findsNothing);
     expect(find.byKey(ValueKey('host-decline-$id')), findsNothing);
   });
+
+  for (final failRefresh in [false, true]) {
+    testWidgets(
+      failRefresh
+          ? 'host can retry a failed conflict refresh without resending a decision'
+          : 'stale decision conflict reloads and shows Declined',
+      (tester) async {
+        final store = FakeRentalRequestStore([
+          RentalRequest(
+            demoListings.first,
+            RequestStatus.pending,
+            day,
+            day,
+            candles,
+          ),
+        ]);
+        final cubit = MarketplaceCubit(store);
+        addTearDown(cubit.close);
+        await cubit.load();
+
+        await tester.pumpWidget(
+          BlocProvider.value(
+            value: cubit,
+            child: const MaterialApp(home: Scaffold(body: HostPage())),
+          ),
+        );
+
+        final id = demoListings.first.id;
+        await store.decide(id, RequestStatus.declined);
+        store.failOnLoad = failRefresh;
+
+        await tester.tap(find.byKey(ValueKey('host-accept-$id')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('host-confirm')));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Accept request?'), findsNothing);
+        if (failRefresh) {
+          expect(
+            find.text('Could not refresh saved requests.'),
+            findsOneWidget,
+          );
+          expect(find.byKey(ValueKey('host-accept-$id')), findsNothing);
+          expect(find.byKey(ValueKey('host-decline-$id')), findsNothing);
+          store.failOnLoad = false;
+          store.failOnDecide = true;
+          await tester.tap(find.text('Retry'));
+          await tester.pumpAndSettle();
+          expect(cubit.state.phase, RentalPhase.ready);
+        }
+        expect(find.text('Declined'), findsOneWidget);
+        expect(find.byKey(ValueKey('host-accept-$id')), findsNothing);
+        expect(find.byKey(ValueKey('host-decline-$id')), findsNothing);
+      },
+    );
+  }
 }

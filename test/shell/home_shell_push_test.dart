@@ -8,6 +8,8 @@ import 'package:popup/core/services/pilot_messaging_service.dart';
 import 'package:popup/l10n/generated/app_localizations.dart';
 import 'package:popup/shared/marketplace.dart';
 
+import '../support/fake_rental_request_store.dart';
+
 class FakeMessaging implements PilotMessagingService {
   FakeMessaging({this.initial, this.grant = true});
   final fg = StreamController<PilotNotice>();
@@ -33,7 +35,8 @@ class FakeMessaging implements PilotMessagingService {
 }
 
 Future<void> pumpShell(WidgetTester tester, FakeMessaging m) async {
-  final cubit = MarketplaceCubit();
+  final cubit = MarketplaceCubit(FakeRentalRequestStore());
+  await cubit.load();
   addTearDown(cubit.close);
   addTearDown(m.fg.close);
   addTearDown(m.op.close);
@@ -122,6 +125,20 @@ void main() {
     await tester.tap(navLabel('Requests'));
     await tester.pumpAndSettle();
     expect(selectedTab(tester), 1);
+  });
+
+  testWidgets('debug copy action is available only after consent', (
+    tester,
+  ) async {
+    final m = FakeMessaging();
+    await pumpShell(tester, m);
+    expect(find.byTooltip('Copy test ID'), findsNothing);
+    await tester.tap(find.byKey(const Key('pilotOptInAction')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Copy test ID'));
+    await tester.pumpAndSettle();
+    expect(find.text('The test ID is unavailable. Try again.'), findsOneWidget);
+    expect(selectedTab(tester), 0);
   });
 
   testWidgets('permission is requested only after a tap', (tester) async {
