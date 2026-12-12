@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../core/services/pilot_messaging_service.dart';
 import '../core/database/rental_database.dart';
 import '../features/requests/data/rental_request_store.dart';
 import '../features/requests/data/sqlite_rental_request_store.dart';
@@ -9,8 +10,8 @@ import '../shared/marketplace.dart';
 import 'home_shell.dart';
 
 class PopUpApp extends StatelessWidget {
-  const PopUpApp({this.store, super.key});
-
+  const PopUpApp({super.key, this.messaging, this.store});
+  final PilotMessagingService? messaging;
   final RentalRequestStore? store;
 
   @override
@@ -27,7 +28,7 @@ class PopUpApp extends StatelessWidget {
         colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xff106b56)),
         useMaterial3: true,
       ),
-      home: const HomeShell(),
+      home: HomeShell(messaging: messaging),
     ),
   );
 }

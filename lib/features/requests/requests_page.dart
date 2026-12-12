@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../l10n/generated/app_localizations.dart';
 import '../../shared/marketplace.dart';
 import 'requests_view.dart';
 
@@ -11,16 +12,17 @@ class RequestsPage extends StatelessWidget {
   Widget build(BuildContext context) =>
       BlocBuilder<MarketplaceCubit, RentalState>(
         builder: (context, state) {
+          final l10n = AppLocalizations.of(context)!;
           switch (state.phase) {
             case RentalPhase.loading:
               if (state.requests.isEmpty) {
-                return const Center(
+                return Center(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      CircularProgressIndicator(),
-                      SizedBox(height: 16),
-                      Text('Loading requests...'),
+                      const CircularProgressIndicator(),
+                      const SizedBox(height: 16),
+                      Text(l10n.requestsLoading),
                     ],
                   ),
                 );
@@ -46,7 +48,7 @@ class RequestsPage extends StatelessWidget {
                         ),
                         const SizedBox(height: 12),
                         Text(
-                          'Could not load saved requests.',
+                          l10n.requestsLoadFailed,
                           textAlign: TextAlign.center,
                           style: Theme.of(context).textTheme.titleMedium,
                         ),
@@ -55,7 +57,7 @@ class RequestsPage extends StatelessWidget {
                           key: const ValueKey('requests-retry'),
                           onPressed: () =>
                               context.read<MarketplaceCubit>().load(),
-                          child: const Text('Retry'),
+                          child: Text(l10n.requestsRetry),
                         ),
                       ],
                     ),
@@ -65,13 +67,13 @@ class RequestsPage extends StatelessWidget {
               return Column(
                 children: [
                   MaterialBanner(
-                    content: const Text('Could not refresh saved requests.'),
+                    content: Text(l10n.requestsRefreshFailed),
                     actions: [
                       TextButton(
                         key: const ValueKey('requests-retry'),
                         onPressed: () =>
                             context.read<MarketplaceCubit>().load(),
-                        child: const Text('Retry'),
+                        child: Text(l10n.requestsRetry),
                       ),
                     ],
                   ),

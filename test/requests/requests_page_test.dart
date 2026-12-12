@@ -5,14 +5,19 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:popup/features/requests/requests_page.dart';
 import 'package:popup/shared/marketplace.dart';
+import 'package:popup/l10n/generated/app_localizations.dart';
 
 import '../support/fake_rental_request_store.dart';
 
 Widget _mountRequestsPage(MarketplaceCubit cubit) => BlocProvider.value(
   value: cubit,
-  child: const MaterialApp(home: Scaffold(body: RequestsPage())),
+  child: MaterialApp(
+    locale: const Locale('en'),
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
+    home: const Scaffold(body: RequestsPage()),
+  ),
 );
-
 void main() {
   final cafe = demoListings.firstWhere((l) => l.id == 'cafe');
   final projector = demoListings.firstWhere((l) => l.id == 'projector');
@@ -79,6 +84,7 @@ void main() {
     );
 
     await tester.pumpWidget(_mountRequestsPage(cubit));
+    await tester.pumpAndSettle();
 
     expect(find.text(cafe.name), findsOneWidget);
     expect(find.text(projector.name), findsOneWidget);

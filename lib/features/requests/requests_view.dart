@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../l10n/generated/app_localizations.dart';
 import '../../shared/marketplace.dart';
 import 'request_rules.dart';
 
@@ -22,13 +23,12 @@ class RequestsView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context)!;
 
     return ColoredBox(
       color: _paper,
-      child: Builder(
-        builder: (context) {
-          if (requests.isEmpty) {
-            return SingleChildScrollView(
+      child: requests.isEmpty
+          ? SingleChildScrollView(
               padding: const EdgeInsetsDirectional.fromSTEB(24, 48, 24, 32),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -36,7 +36,7 @@ class RequestsView extends StatelessWidget {
                   const Icon(Icons.today, size: 36, color: _ink),
                   const SizedBox(height: 16),
                   Text(
-                    'No requests yet',
+                    l10n.requestsEmptyTitle,
                     style: theme.textTheme.headlineMedium?.copyWith(
                       color: _ink,
                       fontWeight: FontWeight.w700,
@@ -44,39 +44,35 @@ class RequestsView extends StatelessWidget {
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    'When you request a space or equipment, its status will appear here.',
+                    l10n.requestsEmptyBody,
                     style: theme.textTheme.bodyLarge?.copyWith(color: _muted),
                   ),
                 ],
               ),
-            );
-          }
-
-          return SingleChildScrollView(
-            padding: const EdgeInsetsDirectional.fromSTEB(24, 16, 24, 32),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  'Your next pop-up.',
-                  style: theme.textTheme.headlineMedium?.copyWith(
-                    color: _ink,
-                    fontWeight: FontWeight.w700,
+            )
+          : SingleChildScrollView(
+              padding: const EdgeInsetsDirectional.fromSTEB(24, 16, 24, 32),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    l10n.requestsHeading,
+                    style: theme.textTheme.headlineMedium?.copyWith(
+                      color: _ink,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 16),
-                for (final request in requests)
-                  _RequestStatusCard(request: request),
-                const SizedBox(height: 4),
-                Text(
-                  'Your request status is always shown here.',
-                  style: theme.textTheme.bodyMedium?.copyWith(color: _muted),
-                ),
-              ],
+                  const SizedBox(height: 16),
+                  for (final request in requests)
+                    _RequestStatusCard(request: request),
+                  const SizedBox(height: 4),
+                  Text(
+                    l10n.requestsFooter,
+                    style: theme.textTheme.bodyMedium?.copyWith(color: _muted),
+                  ),
+                ],
+              ),
             ),
-          );
-        },
-      ),
     );
   }
 }
@@ -89,9 +85,14 @@ class _RequestStatusCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context)!;
     final quote = quoteFor(request.listing, request.start, request.end);
-    final statusStyle = _statusPresentation(request.status);
+    final statusStyle = _statusPresentation(l10n, request.status);
     final isEquipment = request.listing.id == 'projector';
+    final sameDay = request.start == request.end;
+    final dates = sameDay
+        ? l10n.requestDate(request.start)
+        : l10n.requestDates(request.start, request.end);
 
     return Container(
       margin: const EdgeInsetsDirectional.only(bottom: 16),
@@ -118,11 +119,13 @@ class _RequestStatusCard extends StatelessWidget {
               children: [
                 Icon(statusStyle.icon, size: 15, color: statusStyle.foreground),
                 const SizedBox(width: 6),
-                Text(
-                  statusStyle.label,
-                  style: theme.textTheme.labelMedium?.copyWith(
-                    color: statusStyle.foreground,
-                    fontWeight: FontWeight.w600,
+                Flexible(
+                  child: Text(
+                    statusStyle.label,
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: statusStyle.foreground,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
               ],
@@ -130,7 +133,8 @@ class _RequestStatusCard extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           Container(
-            height: 108,
+            constraints: const BoxConstraints(minHeight: 108),
+            padding: const EdgeInsetsDirectional.all(8),
             width: double.infinity,
             decoration: BoxDecoration(
               color: _softTeal,
@@ -148,7 +152,8 @@ class _RequestStatusCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  '${request.listing.commune}, Algiers',
+                  l10n.requestLocation(request.listing.commune),
+                  textAlign: TextAlign.center,
                   style: theme.textTheme.labelMedium?.copyWith(
                     color: _teal,
                     fontWeight: FontWeight.w600,
@@ -167,13 +172,12 @@ class _RequestStatusCard extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            '${formatDateRange(request.start, request.end)} / '
-            '${quote.days} ${quote.days == 1 ? 'day' : 'days'}',
+            l10n.requestSummary(dates, l10n.requestDuration(quote.days)),
             style: theme.textTheme.bodyLarge?.copyWith(color: _muted),
           ),
           const SizedBox(height: 8),
           Text(
-            '${formatDzd(quote.totalDzd)} estimated total',
+            l10n.requestTotal(quote.totalDzd),
             style: theme.textTheme.bodyLarge?.copyWith(
               color: _ink,
               fontWeight: FontWeight.w500,
@@ -202,28 +206,28 @@ class _RequestStatusCard extends StatelessWidget {
   Color background,
   Color foreground,
 })
-_statusPresentation(RequestStatus status) {
+_statusPresentation(AppLocalizations l10n, RequestStatus status) {
   switch (status) {
     case RequestStatus.pending:
       return (
-        label: 'Pending',
-        helper: 'Waiting for host decision. Dates are not reserved yet.',
+        label: l10n.statusPending,
+        helper: l10n.helperPending,
         icon: Icons.schedule,
         background: _amberSoft,
         foreground: _amber,
       );
     case RequestStatus.accepted:
       return (
-        label: 'Accepted',
-        helper: 'Host accepted your request.',
+        label: l10n.statusAccepted,
+        helper: l10n.helperAccepted,
         icon: Icons.check_circle_outline,
         background: _softTeal,
         foreground: _teal,
       );
     case RequestStatus.declined:
       return (
-        label: 'Declined',
-        helper: 'Host declined this request.',
+        label: l10n.statusDeclined,
+        helper: l10n.helperDeclined,
         icon: Icons.cancel_outlined,
         background: _redSoft,
         foreground: _red,
