@@ -139,38 +139,108 @@ Future<void> _confirmDecision(
   RentalRequest request,
   RequestStatus decision,
 ) async {
-  final accept = decision == RequestStatus.accepted;
-  final dates = formatDateRange(request.start, request.end);
-
-  final ok = await showDialog<bool>(
+  await showDialog<bool>(
     context: context,
-    builder: (ctx) => AlertDialog(
-      scrollable: true,
-      title: Text(accept ? 'Accept request?' : 'Decline request?'),
-      content: Text(
-        '${request.listing.name}\n$dates\n\n'
-        '${accept ? 'The renter will see this request as accepted. No payment is collected in the demo.' : 'The renter will see this request as declined.'}',
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(ctx, false),
-          child: const Text('Cancel'),
-        ),
-        FilledButton(
-          key: const ValueKey('host-confirm'),
-          style: accept
-              ? null
-              : FilledButton.styleFrom(
-                  backgroundColor: Theme.of(ctx).colorScheme.error,
-                  foregroundColor: Theme.of(ctx).colorScheme.onError,
-                ),
-          onPressed: () => Navigator.pop(ctx, true),
-          child: Text(accept ? 'Accept' : 'Decline'),
-        ),
-      ],
-    ),
+    barrierDismissible: false,
+    builder: (ctx) =>
+        _ConfirmDecisionDialog(request: request, decision: decision),
   );
+}
 
-  if (ok != true || !context.mounted) return;
-  context.read<MarketplaceCubit>().decide(request.listing.id, decision);
+class _ConfirmDecisionDialog extends StatefulWidget {
+  const _ConfirmDecisionDialog({required this.request, required this.decision});
+
+  final RentalRequest request;
+  final RequestStatus decision;
+
+  @override
+  State<_ConfirmDecisionDialog> createState() => _ConfirmDecisionDialogState();
+}
+
+class _ConfirmDecisionDialogState extends State<_ConfirmDecisionDialog> {
+  bool _saving = false;
+  String? _error;
+
+  Future<void> _confirm() async {
+    if (_saving) return;
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+
+    final result = await context.read<MarketplaceCubit>().decide(
+      widget.request.listing.id,
+      widget.decision,
+    );
+    if (!mounted) return;
+    if (result.succeeded) {
+      Navigator.pop(context, true);
+    } else if (result.failure == RentalFailure.conflict) {
+      Navigator.pop(context, false);
+    } else {
+      setState(() {
+        _saving = false;
+        _error = switch (result.failure!) {
+          RentalFailure.conflict => 'This request was already decided.',
+          RentalFailure.invalid => 'Invalid host decision.',
+          RentalFailure.duplicate => 'Duplicate request state.',
+          RentalFailure.storage =>
+            'Could not save your decision locally. Try again.',
+        };
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final accept = widget.decision == RequestStatus.accepted;
+    final dates = formatDateRange(widget.request.start, widget.request.end);
+
+    return PopScope(
+      canPop: !_saving,
+      child: AlertDialog(
+        scrollable: true,
+        title: Text(accept ? 'Accept request?' : 'Decline request?'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              '${widget.request.listing.name}\n$dates\n\n'
+              '${accept ? 'The renter will see this request as accepted. No payment is collected in the demo.' : 'The renter will see this request as declined.'}',
+            ),
+            if (_saving) ...[
+              const SizedBox(height: 16),
+              const LinearProgressIndicator(),
+            ],
+            if (_error != null) ...[
+              const SizedBox(height: 12),
+              Text(
+                _error!,
+                style: Theme.of(context).textTheme.bodyMedium
+                    ?.copyWith(color: Theme.of(context).colorScheme.error),
+              ),
+            ],
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: _saving ? null : () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            key: const ValueKey('host-confirm'),
+            style: accept
+                ? null
+                : FilledButton.styleFrom(
+                    backgroundColor: Theme.of(context).colorScheme.error,
+                    foregroundColor: Theme.of(context).colorScheme.onError,
+                  ),
+            onPressed: _saving ? null : _confirm,
+            child: Text(accept ? 'Accept' : 'Decline'),
+          ),
+        ],
+      ),
+    );
+  }
 }

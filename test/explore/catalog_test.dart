@@ -14,6 +14,8 @@ import 'package:popup/features/requests/request_action.dart';
 import 'package:popup/features/requests/request_rules.dart';
 import 'package:popup/shared/marketplace.dart';
 
+import '../support/fake_rental_request_store.dart';
+
 class _Catalog implements CatalogRepository {
   final replies = <Completer<List<Listing>>>[];
   @override
@@ -118,8 +120,9 @@ void main() {
     'recovers from offline examples, represents empty inventory, and passes the changed quote to Requests',
     (tester) async {
       final source = _Catalog();
-      final market = MarketplaceCubit();
+      final market = MarketplaceCubit(FakeRentalRequestStore());
       addTearDown(market.close);
+      await market.load();
       await tester.pumpWidget(
         BlocProvider.value(
           value: market,
@@ -147,9 +150,12 @@ void main() {
           .listing;
       expect(displayed, same(changed));
       final start = DateTime(2027, 1, 1), end = DateTime(2027, 1, 2);
-      market.request(demoListings.first, start: start, end: end);
+      await market.request(demoListings.first, start: start, end: end);
       expect(quoteFor(displayed, start, end).totalDzd, 14300);
-      expect(quoteFor(market.state.single.listing, start, end).totalDzd, 13200);
+      expect(
+        quoteFor(market.state.requests.single.listing, start, end).totalDzd,
+        13200,
+      );
     },
   );
 }
