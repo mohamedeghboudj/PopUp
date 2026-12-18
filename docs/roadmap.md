@@ -1,5 +1,7 @@
 # Sprints 3 and 4
 
+**December 18 handoff.** Sprint 2 is closed. Follow [the current Sprint 3 contracts and checkpoints](sprint-3.md) and [the Figma inventory](screens.md). The December 17 connectivity target passed without a recorded phone result. The next checkpoint is December 20 and the delivery date stays December 26. The original estimates below give the planning context. Google Cloud billing metadata now reports no linked billing account. Keep Render on Free only.
+
 **Sprint 2 keeps its six requirements and its USB demonstration.** The next product milestone is a renter on one phone receiving a decision from a host on another, with the laptop switched off. Sprint 3 delivers that journey. Sprint 4 makes it fit for a small pilot. The December 12 submission and the January 8 final deadline stay fixed. The dates below are team planning targets and allow for the December 12–18 course demonstration window.
 
 | Increment | Goal, ownership and evidence |

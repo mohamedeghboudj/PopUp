@@ -53,6 +53,13 @@ firebase-debug*.log
 firestore-debug.log
 /.venv/
 **/*firebase-adminsdk*.json
+**/service-account*.json
+**/application_default_credentials.json
+**/.env
+**/.env.*
+*.pem
+*.jks
+*.keystore
 
 # Widget Preview related
 .widget_preview/
