@@ -1,5 +1,11 @@
 # Sprint delivery
 
+## Sprint 3 is active
+
+Use the [two-phone plan](sprint-3.md), [screen assignments](screens.md) and the three guides in [sprint three](sprint%20three/). The old guides linked below describe the delivered Sprint 2 build only.
+
+Sprint 2 closed on December 18 at `7d13843`. The product owner reported everything working on a Samsung Galaxy S25 SM-S931B with One UI 9.0 and Android 17. The report covers the overall walkthrough. Separate notification receipts were not supplied. See [#15](https://github.com/mohamedeghboudj/PopUp/issues/15) and [#16](https://github.com/mohamedeghboudj/PopUp/issues/16) for device acceptance and earlier CI and emulator evidence.
+
 Sprint 1 was accepted on December 10 on a Samsung Galaxy S25 SM-S931B, One UI 9.0, Android 17. The product owner reported that everything worked perfectly. The merge commit was `d7faa4b`. [Acceptance and APK](https://github.com/mohamedeghboudj/PopUp/issues/4)
 
 ## The December 12 submission
