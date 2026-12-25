@@ -184,6 +184,26 @@ firebase emulators:exec --only firestore --project demo-popup "python -m unittes
 
 In the initial setup run all 13 Python checks passed with the emulator. Without it three integration checks skip. The production Flask factory was exercised locally against Firestore. Health returned 200, the public route returned two rows and both anonymous and malformed-token identity calls returned 401. This is independent of a Render deployment. Flutter analysis and 73 Flutter tests passed. Test-only fixtures never ship as a login option.
 
+### December 25 operator update
+
+Google is enabled and this computer?s debug SHA-1 matches the Android OAuth client. The refreshed Firebase file contains the web client used by Google Sign-In. Keep the two accounts on different phones and use one identical pilot APK. No server credentials belong on either device.
+
+The Mobile workflow keeps USB as its normal build. Choose **Run workflow**, select main and check **connected** for the hosted smoke build. The job uses the repository variable `POPUP_API_BASE_URL`. Its temporary CI signature is suitable for HTTP and installation checks only. For Google login, use a local build from the same commit on the registered computer. We keep the signing key local. Production signing stays in Sprint 4.
+
+From the repository root in PowerShell, use the following commands after both mobile features are merged. The health route only proves that the process is running. Confirm two rows before packaging. A 503 requires checking the server secret and Firestore access. A 401 on the anonymous profile request is expected.
+
+```powershell
+$origin = (gh variable get POPUP_API_BASE_URL).Trim()
+if ($origin -notmatch '^https://[a-z0-9-]+[.]onrender[.]com$') { throw 'Check the service URL' }
+if ((Invoke-RestMethod "$origin/health").ok -ne $true) { throw 'Service unavailable' }
+if ((Invoke-RestMethod "$origin/v1/listings").listings.Count -ne 2) { throw 'Check the catalog' }
+flutter build apk --debug --dart-define="POPUP_API_BASE_URL=$origin" --dart-define=POPUP_CONNECTED=true --dart-define=POPUP_ENABLE_FCM=true
+if ($LASTEXITCODE) { throw 'Build failed' }
+Get-FileHash build/app/outputs/flutter-apk/app-debug.apk
+```
+
+The hosted catalog allows 75 seconds for a sleeping service. USB retains the 13-second timeout. Retry starts only when the user taps it. A failed response shows offline examples. Keep those examples distinct from live availability.
+
 ### Integration review for #29
 
 1. Record app version, SHA, API deployment, devices, test account roles and the real networks. Exclude UIDs, tokens, emails and private addresses.
