@@ -2,6 +2,8 @@
 
 The December 26 goal is a renter on mobile data seeing a decision from a host on another network, with the development laptop off. [Sprint board](https://github.com/users/mohamedeghboudj/projects/5/views/7) and [milestone](https://github.com/mohamedeghboudj/PopUp/milestone/3).
 
+**December 25 setup update.** Google sign-in is enabled. The registered Android application has both Android and web OAuth clients. Keep email/password and phone off. Use the same registered signing certificate on both pilot phones, or register your own public debug fingerprints for local development. Do not share keystores. After #30 merges, start from the latest main. Use fixtures until both mobile features and the hosted database connection are ready. Check [#20](https://github.com/mohamedeghboudj/PopUp/issues/20) for the verified service status.
+
 ## 1. Who changes what
 
 | Owner | Issues and handoff | Files |

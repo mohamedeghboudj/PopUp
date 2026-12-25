@@ -55,6 +55,9 @@ firestore-debug.log
 **/*firebase-adminsdk*.json
 **/service-account*.json
 **/application_default_credentials.json
+**/popup-api.json
+*.p12
+*.pfx
 **/.env
 **/.env.*
 *.pem

@@ -12,7 +12,20 @@
           "package_name": "dz.ensia.popup"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "497681623668-biah024vi24nd9i7d2tfsuufaebt3a5t.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "dz.ensia.popup",
+            "certificate_hash": "a21bf738ef99cf8c92ce70815cb21600d30862f9"
+          }
+        },
+        {
+          "client_id": "497681623668-cmelrcbuhhsjemenkjg4sndtis5g2mga.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyBonsiSdJ_GAyAT6BsJ2EC3w1cxnVvAL1A"
@@ -20,7 +33,12 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "497681623668-cmelrcbuhhsjemenkjg4sndtis5g2mga.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     }

@@ -2,6 +2,8 @@
 
 Sprint 3. Two-phone rental. Delivery target December 26, 2026.
 
+**December 25 setup update.** Google sign-in is enabled. The registered Android application has both Android and web OAuth clients. Keep email/password and phone off. Use the same registered signing certificate on both pilot phones, or register your own public debug fingerprints for local development. Do not share keystores. After #30 merges, start from the latest main. Use fixtures until both mobile features and the hosted database connection are ready. Check [#20](https://github.com/mohamedeghboudj/PopUp/issues/20) for the verified service status.
+
 ## 1. The product and where we are today
 
 Read this as a first-day handoff. You can read every tracked folder of PopUp to understand the work. The last part names the files you change and the tests that prove you are finished. Other members work at the same time. Keep the contracts in part 2 unchanged so their work joins yours without a rewrite.

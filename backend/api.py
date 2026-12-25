@@ -1,6 +1,6 @@
 """PopUp HTTPS service. Production uses Firebase and the default Firestore DB."""
 import os
-from functools import partial, wraps
+from functools import cache, wraps
 
 from flask import Flask, request
 from werkzeug.exceptions import HTTPException
@@ -101,8 +101,16 @@ def create_app(read_rows, verify, bookings):
 
 def production():
     import firebase_admin
+    from werkzeug.local import LocalProxy
+
     if os.getenv("FIREBASE_AUTH_EMULATOR_HOST") or os.getenv("FIRESTORE_EMULATOR_HOST"):
         raise RuntimeError("The hosted service requires live Firebase")
     firebase_admin.initialize_app(options={"projectId": PROJECT})
-    db = firestore_client(PROJECT)
-    return create_app(partial(firestore_rows, db), verify_google, BookingService(db))
+
+    # The health probe must work without loading credentials or reading Firestore.
+    # Missing credentials fail data calls closed, with no sample-data fallback.
+    @cache
+    def service():
+        return BookingService(firestore_client(PROJECT))
+
+    return create_app(lambda: firestore_rows(service().db), verify_google, LocalProxy(service))
