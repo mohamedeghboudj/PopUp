@@ -93,3 +93,39 @@ class BookingTests(unittest.TestCase):
         self.now += timedelta(hours=24)
         with self.assertRaisesRegex(Problem, "expired"):
             self.service.transition("owner", row["id"], "declined")
+
+    def test_roles_do_not_grant_ownership_or_allow_forged_submission(self):
+        data = draft()
+        for key in ("uid", "renterUid", "hostUid", "totalDzd", "status", "arrival"):
+            with self.assertRaisesRegex(Problem, "invalid"):
+                self.service.submit("alice", dict(data, **{key: "other"}))
+        self.service.profile("owner", "renter")
+        with self.assertRaisesRegex(Problem, "forbidden"):
+            self.service.submit("owner", data)
+        with self.assertRaisesRegex(Problem, "forbidden"):
+            self.service.inbox("alice", "host")
+        self.service.submit("alice", data)
+        self.assertEqual(self.service.inbox("other", "host"), [])
+        self.service.profile("alice", "host")
+        with self.assertRaisesRegex(Problem, "forbidden"):
+            self.service.transition("alice", data["id"], "accepted")
+        with self.assertRaisesRegex(Problem, "forbidden"):
+            self.service.transition("bob", data["id"], "cancelled")
+        with self.assertRaisesRegex(Problem, "id_conflict"):
+            self.service.submit("alice", dict(data, activity="Changed"))
+
+    def test_cancellation_retry_hides_arrival_and_preserves_new_booking(self):
+        data = draft()
+        key = data["id"]
+        self.service.submit("alice", data)
+        self.service.transition("owner", key, "accepted")
+        cancelled = self.service.transition("alice", key, "cancelled")
+        self.assertNotIn("arrival", cancelled)
+        replacement = self.service.submit("bob", draft())
+        self.service.transition("owner", replacement["id"], "accepted")
+        self.assertEqual(self.service.transition("alice", key, "cancelled"), cancelled)
+        self.assertEqual(self.service.submit("alice", data), cancelled)
+        saved = next(r for r in self.service.inbox("alice", "renter") if r["id"] == key)
+        self.assertNotIn("arrival", saved)
+        with self.assertRaisesRegex(Problem, "dates_unavailable"):
+            self.service.submit("alice", draft())

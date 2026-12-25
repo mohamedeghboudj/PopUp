@@ -4,6 +4,11 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      connected:
+        description: Build the hosted Android smoke test (use local signing for Google login)
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -32,12 +37,19 @@ jobs:
       - run: dart format --output=none --set-exit-if-changed lib test integration_test
       - run: flutter analyze
       - run: flutter test
-      - if: github.event_name != 'pull_request'
+      - if: github.event_name != 'pull_request' && !inputs.connected
         run: flutter build apk --debug --dart-define=POPUP_API_BASE_URL=http://127.0.0.1:8787 --dart-define=POPUP_ENABLE_FCM=true
+      - name: Build against the hosted API
+        if: github.event_name == 'workflow_dispatch' && inputs.connected
+        env:
+          ORIGIN: ${{ vars.POPUP_API_BASE_URL }}
+        run: |
+          [[ "$ORIGIN" =~ ^https://[a-z0-9-]+\.onrender\.com$ ]] || exit 1
+          flutter build apk --debug --dart-define="POPUP_API_BASE_URL=$ORIGIN" --dart-define=POPUP_CONNECTED=true --dart-define=POPUP_ENABLE_FCM=true
       - if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@v4
         with:
-          name: popup-android-demo-${{ github.run_number }}
+          name: popup-android-${{ inputs.connected && 'hosted-smoke' || 'demo' }}-${{ github.run_number }}
           path: build/app/outputs/flutter-apk/app-debug.apk
           if-no-files-found: error
           retention-days: 14

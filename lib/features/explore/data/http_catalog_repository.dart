@@ -6,11 +6,10 @@ import '../../../shared/marketplace.dart';
 import 'catalog_repository.dart';
 
 class HttpCatalogRepository implements CatalogRepository {
-  HttpCatalogRepository(
-    this.client,
-    this.origin, {
-    this.timeout = const Duration(seconds: 13),
-  });
+  // The free host can take a minute to wake up. Keep USB failures quick.
+  HttpCatalogRepository(this.client, this.origin, {Duration? timeout})
+    : timeout =
+          timeout ?? Duration(seconds: origin.scheme == 'https' ? 75 : 13);
   final http.Client client;
   final Uri origin;
   final Duration timeout;

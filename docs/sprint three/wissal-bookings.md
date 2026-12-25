@@ -2,7 +2,7 @@
 
 Sprint 3. Two-phone rental. Delivery target December 26, 2026.
 
-**December 25 setup update.** Google sign-in is enabled. The registered Android application has both Android and web OAuth clients. Keep email/password and phone off. Use the same registered signing certificate on both pilot phones, or register your own public debug fingerprints for local development. Do not share keystores. After #30 merges, start from the latest main. Use fixtures until both mobile features and the hosted database connection are ready. Check [#20](https://github.com/mohamedeghboudj/PopUp/issues/20) for the verified service status.
+**December 25 setup update.** Google sign-in is enabled. The registered Android application has both Android and web OAuth clients. Keep email/password and phone off. Use the same registered signing certificate on both pilot phones, or register your own public debug fingerprints for local development. Do not share keystores. PR #30 is merged. Start from the latest main. Use fixtures until both mobile features and the hosted database connection are ready. Check [#20](https://github.com/mohamedeghboudj/PopUp/issues/20) for the verified service status.
 
 ## 1. The product and where we are today
 
@@ -142,7 +142,7 @@ A day starts at 09:00 in Africa/Algiers for the two pilot listings. Both end dat
 
 The existing Android package is `dz.ensia.popup`. Firebase project `popup-ensia-rentals` has the default Madrid Firestore database. The December 18 billing check returned disabled. Both local debug signing hashes are registered. The project already has the pilot FCM integration. The operator created `popup-rental-api` with a custom data role restricted to the default database. No shared private key belongs in this repo, a mobile build, an issue or a teammate’s prompt.
 
-The initial cloud checks found no Google provider configuration, no pilot owner on the two public listings and no confirmed free Render workspace. Treat the hosted URL, Google account flow and two-device use as pending until #20 and #5 record checks. A 200 on health alone only proves Flask started. Developers can implement and test directly using FixtureApi and the local emulator. The cloud operator owns the remaining setup. If the app asks you to obtain a private server file to run a widget test, fix the injection.
+The shared API origin is `https://popup-ensia-api.onrender.com`. Use it without a trailing slash. Google is enabled. Check #20 for the server credential and catalog status, #5 for real Google sessions and #29 for the final two-device evidence. A 200 on health alone only proves Flask started. Developers can implement and test directly using FixtureApi and the local emulator. The cloud operator owns the remaining setup. If the app asks you to obtain a private server file to run a widget test, fix the injection.
 
 ### Working independently
 

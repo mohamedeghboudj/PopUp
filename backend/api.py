@@ -18,8 +18,9 @@ def verify_google(token):
         claims = auth.verify_id_token(token)
     except (auth.InvalidIdTokenError, ValueError):
         raise Problem("unauthorized", 401) from None
-    uid = claims["uid"]
-    if claims.get("firebase", {}).get("sign_in_provider") != "google.com" or "/" in uid:
+    uid = claims.get("uid")
+    provider = claims.get("firebase", {}).get("sign_in_provider")
+    if provider != "google.com" or not isinstance(uid, str) or not uid or "/" in uid:
         raise Problem("unauthorized", 401)
     return uid
 

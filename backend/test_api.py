@@ -1,7 +1,9 @@
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
-from api import create_app
+from firebase_admin import auth
+
+from api import create_app, verify_google
 from catalog import fixture_rows
 from bookings import Problem
 
@@ -47,3 +49,35 @@ class ApiTests(unittest.TestCase):
         ok = self.client.put(route, headers=self.headers, json=dict(status="accepted"))
         self.assertEqual(ok.json["request"]["status"], "accepted")
         self.service.transition.assert_called_once_with("verified", key, "accepted")
+
+    @patch("firebase_admin.auth.verify_id_token")
+    def test_only_verified_google_identity_reaches_profile(self, verify):
+        client = create_app(fixture_rows, verify_google, self.service).test_client()
+        for error in [auth.InvalidIdTokenError("invalid"),
+                      auth.ExpiredIdTokenError("expired", ValueError())]:
+            verify.side_effect = error
+            response = client.get("/v1/me", headers=self.headers)
+            self.assertEqual(response.status_code, 401)
+            self.assertEqual(response.json, {"error": "unauthorized"})
+        verify.side_effect = None
+        for claims in [{}, {"uid": "other"}, {"uid": "x", "firebase": {"sign_in_provider": "password"}},
+                       {"uid": "", "firebase": {"sign_in_provider": "google.com"}}]:
+            verify.return_value = claims
+            self.assertEqual(client.get("/v1/me", headers=self.headers).status_code, 401)
+        self.service.profile.assert_not_called()
+        verify.return_value = {"uid": "real-user", "firebase": {"sign_in_provider": "google.com"}}
+        self.service.profile.return_value = {"uid": "real-user", "roles": [], "ownedListingIds": []}
+        result = client.get("/v1/me?uid=other", headers=self.headers)
+        self.assertEqual(result.status_code, 200)
+        self.service.profile.assert_called_once_with("real-user")
+        verify.assert_called_with("local-test")
+
+    def test_every_private_route_requires_a_bearer_token(self):
+        for method, url in [("GET", "/v1/me"), ("PUT", "/v1/me/roles/host"),
+                            ("GET", "/v1/requests?workspace=renter"), ("POST", "/v1/requests"),
+                            ("PUT", "/v1/requests/key/decision"), ("PUT", "/v1/requests/key/cancel")]:
+            for value in ("", "Bearer", "Basic example", "Bearer a b"):
+                response = self.client.open(url, method=method, headers={"Authorization": value})
+                self.assertEqual(response.status_code, 401)
+        self.verify.assert_not_called()
+        self.assertEqual(self.service.mock_calls, [])

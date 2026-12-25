@@ -95,6 +95,51 @@ void main() {
       throwsFormatException,
     );
   });
+  testWidgets(
+    'hosted catalog waits through a cold start and retries once on demand',
+    (tester) async {
+      var calls = 0;
+      final client = MockClient((request) async {
+        calls++;
+        if (calls == 1) {
+          await Future<void>.delayed(const Duration(seconds: 50));
+          return http.Response('unavailable', 503);
+        }
+        return http.Response.bytes(
+          utf8.encode(
+            jsonEncode({
+              'listings': [cafe],
+            }),
+          ),
+          200,
+        );
+      });
+      addTearDown(client.close);
+      final hosted = HttpCatalogRepository(
+        client,
+        Uri.https('pilot.example', ''),
+      );
+      expect(
+        HttpCatalogRepository(client, origin).timeout,
+        const Duration(seconds: 13),
+      );
+      final cubit = CatalogCubit(hosted);
+      addTearDown(cubit.close);
+      final read = cubit.refresh();
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 45));
+      expect(cubit.state.phase, CatalogPhase.loading);
+      await cubit.refresh();
+      expect(calls, 1);
+      await tester.pump(const Duration(seconds: 5));
+      await read;
+      expect(cubit.state.phase, CatalogPhase.unavailable);
+      await cubit.refresh();
+      expect(calls, 2);
+      expect(cubit.state.phase, CatalogPhase.ready);
+      expect(cubit.state.listings.single.dailyDzd, 6500);
+    },
+  );
   test('bounds a stalled HTTP request', () async {
     final slow = HttpCatalogRepository(
       MockClient((_) => Completer<http.Response>().future),
