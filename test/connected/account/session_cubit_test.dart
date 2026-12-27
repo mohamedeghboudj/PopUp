@@ -10,14 +10,22 @@ import '../../support/connected_fixture.dart';
 
 class FakeIdentity implements Identity {
   final _c = StreamController<String?>.broadcast();
+  String? current;
   int signInCalls = 0;
   int signOutCalls = 0;
   String? signInUid;
 
-  void emit(String? uid) => _c.add(uid);
+  void emit(String? uid) {
+    current = uid;
+    _c.add(uid);
+  }
 
   @override
-  Stream<String?> get changes => _c.stream;
+  Stream<String?> get changes async* {
+    yield current; // like authStateChanges: initial state first
+    yield* _c.stream;
+  }
+
   @override
   Future<void> signIn() async {
     signInCalls++;

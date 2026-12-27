@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import 'notice_inbox.dart';
 import '../../core/connected/rental_api.dart';
 import '../../core/services/pilot_messaging_service.dart';
 import '../../l10n/generated/app_localizations.dart';
@@ -8,8 +9,8 @@ import 'session_cubit.dart';
 import 'workspace_shell.dart';
 
 class AccountGate extends StatelessWidget {
-  const AccountGate({super.key, required this.apiFor, this.messaging});
-  final RentalApi Function(String uid) apiFor;
+  const AccountGate({super.key, required this.notices, this.messaging});
+  final NoticeInbox notices;
   final PilotMessagingService? messaging;
 
   @override
@@ -21,11 +22,12 @@ class AccountGate extends StatelessWidget {
         switch (s.phase) {
           case SessionPhase.ready:
             return WorkspaceShell(
-              key: ValueKey(s.account!.uid),
+              key: ValueKey((s.account!.uid, s.workspace)),
               account: s.account!,
               workspace: s.workspace!,
-              api: apiFor(s.account!.uid),
+              api: cubit.api!,
               messaging: messaging,
+              notices: notices,
             );
           case SessionPhase.starting:
           case SessionPhase.loadingProfile:

@@ -86,5 +86,6 @@
   "navExplore": "استكشف",
   "navMyRequests": "طلباتي",
   "navMyListings": "عروضي",
-  "navIncoming": "الطلبات الواردة"
+  "navIncoming": "الطلبات الواردة",
+    "accountInitFailed": "تعذّر بدء تسجيل الدخول. تحقق من الاتصال وحاول مرة أخرى."
 }

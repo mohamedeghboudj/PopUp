@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -10,6 +12,7 @@ import '../../l10n/generated/app_localizations.dart';
 import 'account_gate.dart';
 import 'account_preferences.dart';
 import 'identity.dart';
+import 'notice_inbox.dart';
 import 'session_cubit.dart';
 
 class ConnectedApp extends StatefulWidget {
@@ -34,17 +37,65 @@ class ConnectedApp extends StatefulWidget {
 class _ConnectedAppState extends State<ConnectedApp> {
   SessionCubit? _cubit;
   http.Client? _client;
-  Object? _initError;
+  bool _initError = false;
   late final Identity _identity = widget.identity ?? GoogleIdentity();
+  final _inbox = NoticeInbox();
+  StreamSubscription<PilotNotice>? _fgSub;
+  StreamSubscription<PilotNotice>? _openSub;
+  StreamSubscription<SessionState>? _phaseSub;
+  final _seenFg = <String>{};
+  final _seenOpen = <String>{};
+  SessionPhase _prev = SessionPhase.starting;
 
   @override
   void initState() {
     super.initState();
+    _listenNotices();
     _boot();
   }
 
+  void _listenNotices() {
+    final m = widget.messaging;
+    if (m == null) return;
+    _fgSub = m.foreground.listen(_onForeground);
+    _openSub = m.opened.listen(_onOpened);
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final notice = await m.initialNotice();
+      if (!mounted || notice == null) return;
+      _onOpened(notice);
+    });
+  }
+
+  void _onForeground(PilotNotice n) {
+    if (!mounted || n.screen != 'requests') return;
+    if (!_seenFg.add(n.id)) return;
+    // A foreground notice means nothing before a verified session exists.
+    if (_cubit?.state.phase != SessionPhase.ready) return;
+    _inbox.requestForeground();
+  }
+
+  void _onOpened(PilotNotice n) {
+    if (!mounted || n.screen != 'requests') return;
+    if (!_seenOpen.add(n.id)) return;
+    _inbox.requestOpen(); // held until a ready session consumes it
+  }
+
+  void _onPhase(SessionState s) {
+    const hadSession = {
+      SessionPhase.ready,
+      SessionPhase.chooseWorkspace,
+      SessionPhase.failed,
+    };
+    if (s.phase == SessionPhase.signedOut) {
+      if (hadSession.contains(_prev)) _inbox.clear();
+      _client?.close();
+      _client = null;
+    }
+    _prev = s.phase;
+  }
+
   Future<void> _boot() async {
-    setState(() => _initError = null);
+    setState(() => _initError = false);
     try {
       if (widget.identity == null && Firebase.apps.isEmpty) {
         await Firebase.initializeApp();
@@ -58,10 +109,12 @@ class _ConnectedAppState extends State<ConnectedApp> {
         await cubit.close();
         return;
       }
+      _prev = cubit.state.phase;
+      _phaseSub = cubit.stream.listen(_onPhase);
       setState(() => _cubit = cubit);
       await cubit.start();
     } catch (_) {
-      if (mounted) setState(() => _initError = 'init');
+      if (mounted) setState(() => _initError = true);
     }
   }
 
@@ -71,7 +124,7 @@ class _ConnectedAppState extends State<ConnectedApp> {
     _client?.close();
     final client = _client = http.Client();
     return HttpRentalApi(
-      Uri.parse(catalogApiBaseUrl),
+      Uri.parse(catalogApiBaseUrl), // throws on a non-HTTPS origin
       client,
       () => _identity.tokenFor(uid),
     );
@@ -79,8 +132,12 @@ class _ConnectedAppState extends State<ConnectedApp> {
 
   @override
   void dispose() {
+    _fgSub?.cancel();
+    _openSub?.cancel();
+    _phaseSub?.cancel();
     _cubit?.close();
     _client?.close();
+    _inbox.dispose();
     super.dispose();
   }
 
@@ -88,32 +145,26 @@ class _ConnectedAppState extends State<ConnectedApp> {
   Widget build(BuildContext context) {
     final cubit = _cubit;
     if (cubit == null) {
-      return _shell(
+      return _app(
         null,
-        _initError == null
-            ? const Scaffold(body: Center(child: CircularProgressIndicator()))
-            : Scaffold(
-                body: Center(
-                  child: FilledButton(
-                    onPressed: _boot,
-                    child: const Text('Retry'),
-                  ),
-                ),
-              ),
+        _initError
+            ? _InitError(onRetry: _boot)
+            : const Scaffold(body: Center(child: CircularProgressIndicator())),
       );
     }
     return BlocProvider.value(
       value: cubit,
       child: BlocBuilder<SessionCubit, SessionState>(
-        builder: (context, s) => _shell(
+        buildWhen: (a, b) => a.language != b.language,
+        builder: (context, s) => _app(
           s.language,
-          AccountGate(messaging: widget.messaging, apiFor: _apiFor),
+          AccountGate(messaging: widget.messaging, notices: _inbox),
         ),
       ),
     );
   }
 
-  Widget _shell(String? language, Widget home) => MaterialApp(
+  Widget _app(String? language, Widget home) => MaterialApp(
     title: 'PopUp',
     locale: (language == null || language == 'system')
         ? null
@@ -127,4 +178,37 @@ class _ConnectedAppState extends State<ConnectedApp> {
     ),
     home: home,
   );
+}
+
+class _InitError extends StatelessWidget {
+  const _InitError({required this.onRetry});
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return Scaffold(
+      body: SafeArea(
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsetsDirectional.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(l10n.accountInitFailed, textAlign: TextAlign.center),
+                const SizedBox(height: 16),
+                FilledButton(
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size(160, 52),
+                  ),
+                  onPressed: onRetry,
+                  child: Text(l10n.accountRetry),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
