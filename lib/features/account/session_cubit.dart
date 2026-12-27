@@ -46,7 +46,7 @@ class SessionCubit extends Cubit<SessionState> {
   String? _uid;
   String? _apiUid;
   RentalApi? _api;
-
+  RentalApi? get api => _api;
   void _put(
     SessionPhase phase, {
     Account? account,
