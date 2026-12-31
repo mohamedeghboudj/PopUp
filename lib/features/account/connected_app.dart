@@ -111,8 +111,12 @@ class _ConnectedAppState extends State<ConnectedApp> {
       }
       _prev = cubit.state.phase;
       _phaseSub = cubit.stream.listen(_onPhase);
-      setState(() => _cubit = cubit);
       await cubit.start();
+      if (!mounted) {
+        await cubit.close();
+        return;
+      }
+      setState(() => _cubit = cubit);
     } catch (_) {
       if (mounted) setState(() => _initError = true);
     }
@@ -175,6 +179,38 @@ class _ConnectedAppState extends State<ConnectedApp> {
     theme: ThemeData(
       colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xff106b56)),
       useMaterial3: true,
+      scaffoldBackgroundColor: const Color(0xfffafaf7),
+      appBarTheme: const AppBarTheme(
+        backgroundColor: Color(0xfffafaf7),
+        foregroundColor: Color(0xff172d28),
+        centerTitle: false,
+      ),
+      cardTheme: CardThemeData(
+        color: Colors.white,
+        margin: EdgeInsets.zero,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: const BorderSide(color: Color(0xffdce3dc)),
+        ),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          backgroundColor: const Color(0xff106b56),
+          foregroundColor: Colors.white,
+          minimumSize: const Size(64, 52),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          minimumSize: const Size(64, 52),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+        ),
+      ),
     ),
     home: home,
   );

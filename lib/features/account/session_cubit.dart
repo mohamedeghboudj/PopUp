@@ -68,7 +68,12 @@ class SessionCubit extends Cubit<SessionState> {
   bool _stale(int gen) => isClosed || gen != _generation;
 
   Future<void> start() async {
-    final language = await preferences.language();
+    var language = 'system';
+    try {
+      language = await preferences.language();
+    } catch (_) {
+      /* Preferences are optional. */
+    }
     if (isClosed) return;
     emit(SessionState(language: language));
     await _sub?.cancel();
@@ -110,7 +115,12 @@ class SessionCubit extends Cubit<SessionState> {
         _put(SessionPhase.chooseWorkspace, account: account);
         return;
       }
-      final saved = await preferences.last(uid);
+      Workspace? saved;
+      try {
+        saved = await preferences.last(uid);
+      } catch (_) {
+        /* Validate against the profile below. */
+      }
       if (_stale(gen)) return;
       final workspace = account.roles.contains(saved)
           ? saved!
@@ -151,15 +161,24 @@ class SessionCubit extends Cubit<SessionState> {
   Future<void> enable(Workspace role) async {
     final uid = _uid;
     if (uid == null || state.phase == SessionPhase.loadingProfile) return;
-    final gen = _generation;
+    final gen = ++_generation;
+    _put(SessionPhase.loadingProfile);
     try {
       final account = await _apiForUid(uid).addRole(role);
-      if (_stale(gen) || account.uid != uid) return;
+      if (_stale(gen)) return;
+      if (account.uid != uid) {
+        _put(SessionPhase.failed, errorCode: "unauthorized");
+        return;
+      }
       if (!account.roles.contains(role)) {
         _put(SessionPhase.failed, errorCode: 'forbidden');
         return;
       }
-      await preferences.remember(uid, role);
+      try {
+        await preferences.remember(uid, role);
+      } catch (_) {
+        /* The current session can continue. */
+      }
       if (_stale(gen)) return;
       _put(SessionPhase.ready, account: account, workspace: role);
     } on ApiFailure catch (e) {
@@ -179,15 +198,23 @@ class SessionCubit extends Cubit<SessionState> {
     final uid = _uid;
     final account = state.account;
     if (uid == null || account == null || !account.roles.contains(role)) return;
-    final gen = _generation;
-    await preferences.remember(uid, role);
+    final gen = ++_generation;
+    try {
+      await preferences.remember(uid, role);
+    } catch (_) {
+      /* The current session can continue. */
+    }
     if (_stale(gen)) return;
     _put(SessionPhase.ready, account: account, workspace: role);
   }
 
   Future<void> setLanguage(String code) async {
     if (!{'system', 'en', 'ar'}.contains(code)) return;
-    await preferences.setLanguage(code);
+    try {
+      await preferences.setLanguage(code);
+    } catch (_) {
+      /* Apply in memory. */
+    }
     if (isClosed) return;
     emit(
       SessionState(
@@ -209,13 +236,24 @@ class SessionCubit extends Cubit<SessionState> {
     _put(SessionPhase.signedOut);
     try {
       await identity.signOut();
+    } catch (_) {
+      if (_uid == null) {
+        _put(SessionPhase.signedOut, errorCode: 'sign_out_failed');
+      }
     } finally {
-      if (uid != null) await preferences.clear(uid);
+      if (uid != null) {
+        try {
+          await preferences.clear(uid);
+        } catch (_) {
+          /* the next session validates its roles */
+        }
+      }
     }
   }
 
   @override
   Future<void> close() async {
+    _generation++;
     await _sub?.cancel();
     return super.close();
   }

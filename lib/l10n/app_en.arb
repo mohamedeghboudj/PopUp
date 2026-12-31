@@ -43,7 +43,7 @@
   "requestsRetry": "Retry",
   "pilotCopied": "Test ID copied.",
   "pilotCopyFailed": "The test ID is unavailable. Try again.",
-    "accountContinueGoogle": "Continue with Google",
+  "accountContinueGoogle": "Continue with Google",
   "accountSigningIn": "Signing in…",
   "accountRetry": "Retry",
   "accountSignOut": "Sign out",
@@ -66,5 +66,8 @@
   "navMyRequests": "My Requests",
   "navMyListings": "My Listings",
   "navIncoming": "Incoming Requests",
-    "accountInitFailed": "We could not start sign-in. Check your connection and try again."
+  "accountInitFailed": "We could not start sign-in. Check your connection and try again.",
+  "welcomeTitle": "Welcome to PopUp",
+  "welcomeBody": "Rent a space or equipment in Algiers, or manage requests for your listings.",
+  "signOutFailed": "Sign-out could not be confirmed. Try signing out again."
 }

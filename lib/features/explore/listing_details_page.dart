@@ -5,7 +5,14 @@ import '../requests/request_action.dart';
 import 'listing_presentation.dart';
 
 class ListingDetailsPage extends StatelessWidget {
-  const ListingDetailsPage({required this.listing, super.key});
+  const ListingDetailsPage({
+    required this.listing,
+    this.onRequest,
+    this.host = false,
+    super.key,
+  });
+  final ValueChanged<Listing>? onRequest;
+  final bool host;
   final Listing listing;
 
   @override
@@ -56,17 +63,30 @@ class ListingDetailsPage extends StatelessWidget {
                 ],
               ),
             ),
-            const Divider(height: 1),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-              child: SizedBox(
-                width: double.infinity,
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(minHeight: 52),
-                  child: RequestAction(listing: listing),
+            if (!host) const Divider(height: 1),
+            if (!host)
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 12,
+                ),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 52),
+                    child: onRequest == null
+                        ? RequestAction(listing: listing)
+                        : FilledButton(
+                            onPressed: () => onRequest!(listing),
+                            child: Text(
+                              Directionality.of(context) == TextDirection.rtl
+                                  ? 'طلب الإيجار'
+                                  : 'Request rental',
+                            ),
+                          ),
+                  ),
                 ),
               ),
-            ),
           ],
         ),
       ),

@@ -56,7 +56,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
 
   void _goToRequests() {
     if (!mounted) return;
-    _nav.currentState?.popUntil((r) => r.isFirst);
+    // Preserve an open form or confirmation while selecting its return tab.
     _tab.value = 1;
   }
 
@@ -85,8 +85,9 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
     n.enabling = false;
     n.consentDone = true;
     n.canCopy = granted && kDebugMode;
+    if (!mounted) return;
     n.changed();
-    if (!mounted || granted) return;
+    if (granted) return;
     final l10n = AppLocalizations.of(context)!;
     ScaffoldMessenger.of(context)
         .showSnackBar(SnackBar(content: Text(l10n.pilotPermissionDenied)));
@@ -94,6 +95,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
 
   Future<void> _copyTestId() async {
     final id = await widget.messaging?.tokenForDeviceTest();
+    if (!mounted) return;
     if (id != null) await Clipboard.setData(ClipboardData(text: id));
     if (!mounted) return;
     final l10n = AppLocalizations.of(context)!;
@@ -109,12 +111,15 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
     final cubit = context.read<SessionCubit>();
     // The inner Navigator drops private routes when this shell is replaced
     // (new uid or workspace gives a new key at the gate).
-    return Navigator(
-      key: _nav,
-      onGenerateRoute: (_) => MaterialPageRoute<void>(
-        builder: (ctx) => ListenableBuilder(
-          listenable: Listenable.merge([_tab, widget.notices]),
-          builder: (ctx, _) => _scaffold(ctx, cubit),
+    return NavigatorPopHandler<Object?>(
+      onPopWithResult: (result) => _nav.currentState?.maybePop(),
+      child: Navigator(
+        key: _nav,
+        onGenerateRoute: (_) => MaterialPageRoute<void>(
+          builder: (ctx) => ListenableBuilder(
+            listenable: Listenable.merge([_tab, widget.notices]),
+            builder: (ctx, _) => _scaffold(ctx, cubit),
+          ),
         ),
       ),
     );
@@ -132,7 +137,10 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(renter ? l10n.workspaceRenter : l10n.workspaceHost),
+        title: Text(
+          renter ? l10n.workspaceRenter : l10n.workspaceHost,
+          overflow: TextOverflow.ellipsis,
+        ),
         actions: [
           if (n.canCopy)
             IconButton(
@@ -149,6 +157,8 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
                   await cubit.switchTo(other);
                 case 'add':
                   await cubit.enable(other);
+                case 'refresh':
+                  await cubit.refreshProfile();
                 case 'lang':
                   await _pickLanguage(context, cubit);
                 case 'out':
@@ -165,6 +175,14 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
                     renter ? l10n.accountAddHost : l10n.accountAddRenter,
                   ),
                 ),
+              PopupMenuItem(
+                value: 'refresh',
+                child: Text(
+                  Directionality.of(context) == TextDirection.rtl
+                      ? 'تحديث الحساب'
+                      : 'Refresh account',
+                ),
+              ),
               PopupMenuItem(value: 'lang', child: Text(l10n.accountLanguage)),
               PopupMenuItem(value: 'out', child: Text(l10n.accountSignOut)),
             ],
@@ -228,6 +246,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
     final l10n = AppLocalizations.of(context)!;
     final code = await showDialog<String>(
       context: context,
+      useRootNavigator: false,
       builder: (ctx) => SimpleDialog(
         title: Text(l10n.accountLanguage),
         children: [
@@ -238,7 +257,12 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
           ])
             SimpleDialogOption(
               onPressed: () => Navigator.pop(ctx, c),
-              child: Text(label),
+              child: Row(
+                children: [
+                  Expanded(child: Text(label)),
+                  if (cubit.state.language == c) const Icon(Icons.check),
+                ],
+              ),
             ),
         ],
       ),

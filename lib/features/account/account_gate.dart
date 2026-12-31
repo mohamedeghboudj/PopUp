@@ -42,21 +42,52 @@ class AccountGate extends StatelessWidget {
           case SessionPhase.signedOut:
             return _Centered(
               children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(20),
+                  child: AspectRatio(
+                    aspectRatio: 1.9,
+                    child: Image.asset(
+                      'assets/explore/cafe.jpg',
+                      fit: BoxFit.cover,
+                      excludeFromSemantics: true,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 24),
                 Text(
-                  'PopUp',
-                  style: Theme.of(context).textTheme.headlineMedium,
+                  l10n.welcomeTitle,
+                  style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                    fontWeight: FontWeight.bold,
+                    color: const Color(0xff172d28),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  l10n.welcomeBody,
+                  style: Theme.of(context).textTheme.bodyLarge,
                 ),
                 const SizedBox(height: 24),
                 if (s.errorCode != null) ...[
-                  Text(l10n.accountSignInFailed, textAlign: TextAlign.center),
+                  Text(
+                    s.errorCode == 'sign_out_failed'
+                        ? l10n.signOutFailed
+                        : l10n.accountSignInFailed,
+                    textAlign: TextAlign.center,
+                  ),
                   const SizedBox(height: 16),
                 ],
                 FilledButton(
                   style: FilledButton.styleFrom(
                     minimumSize: const Size.fromHeight(52),
                   ),
-                  onPressed: cubit.signIn,
-                  child: Text(l10n.accountContinueGoogle),
+                  onPressed: s.errorCode == "sign_out_failed"
+                      ? cubit.signOut
+                      : cubit.signIn,
+                  child: Text(
+                    s.errorCode == "sign_out_failed"
+                        ? l10n.accountSignOut
+                        : l10n.accountContinueGoogle,
+                  ),
                 ),
               ],
             );
