@@ -35,7 +35,7 @@ jobs:
           echo no | avdmanager create avd -n popup -k "$image" --device pixel_6 -p "$ANDROID_AVD_HOME/popup.avd"
           "$ANDROID_HOME/emulator/emulator" -list-avds | grep -Fx popup
           adb start-server
-          "$ANDROID_HOME/emulator/emulator" -avd popup -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot -gpu software > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          "$ANDROID_HOME/emulator/emulator" -avd popup -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -no-metrics > "$RUNNER_TEMP/emulator.log" 2>&1 &
           pid=$!
           for attempt in {1..80}; do
             kill -0 "$pid"
@@ -43,6 +43,7 @@ jobs:
             sleep 3
           done
           adb -s emulator-5554 shell getprop sys.boot_completed | grep -q 1
+          adb shell svc power stayon true
           adb shell input keyevent 82
           for setting in window_animation_scale transition_animation_scale animator_duration_scale; do
             adb shell settings put global "$setting" 0
@@ -50,4 +51,6 @@ jobs:
       - name: Exercise Android persistence and rental journeys
         run: flutter test integration_test/android_suite_test.dart -d emulator-5554 --no-pub --reporter expanded
       - if: failure()
-        run: tail -60 "$RUNNER_TEMP/emulator.log" || true
+        run: |
+          tail -30 "$RUNNER_TEMP/emulator.log" || true
+          adb logcat -d -s AndroidRuntime:E ActivityManager:W flutter:E | tail -100 || true

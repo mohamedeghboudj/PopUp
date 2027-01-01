@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:popup/core/connected/rental_api.dart';
@@ -12,6 +13,7 @@ void main() {
   testWidgets(
     'SQLite survives restart, rejects partial replacement and isolates each role, user and outbox',
     (tester) async {
+      await tester.pumpWidget(const SizedBox.shrink());
       final path = 'test-snapshots-${DateTime.now().microsecondsSinceEpoch}.db';
       var cache = BookingCache(path);
       addTearDown(() async {
