@@ -26,10 +26,11 @@ jobs:
       - name: Prepare isolated emulator
         run: |
           sudo chown "$USER" /dev/kvm
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
           image='system-images;android-35;google_apis;x86_64'
-          sdkmanager --install "emulator" "$image" >/dev/null
+          sdkmanager --install "emulator" "$image"
           echo no | avdmanager create avd -n popup -k "$image" --device pixel_6
-          "$ANDROID_HOME/emulator/emulator" -avd popup -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          "$ANDROID_HOME/emulator/emulator" -avd popup -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot -gpu software > "$RUNNER_TEMP/emulator.log" 2>&1 &
           timeout 240 adb wait-for-device
           timeout 240 bash -c 'until adb shell getprop sys.boot_completed | grep -q 1; do sleep 3; done'
           adb shell input keyevent 82
