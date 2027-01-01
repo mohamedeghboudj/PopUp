@@ -11,7 +11,9 @@ import 'listing_details_page.dart';
 import 'listing_presentation.dart';
 
 class ExplorePage extends StatefulWidget {
-  const ExplorePage({super.key, this.repository});
+  const ExplorePage({super.key, this.repository, this.onRequest, this.hostIds});
+  final ValueChanged<Listing>? onRequest;
+  final Set<String>? hostIds;
   final CatalogRepository? repository;
   @override
   State<ExplorePage> createState() => _ExplorePageState();
@@ -46,11 +48,16 @@ class _ExplorePageState extends State<ExplorePage> {
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
       children: [
         Text(
-          'Rent by the day',
+          widget.hostIds == null
+              ? 'Rent by the day'
+              : (Directionality.of(context) == TextDirection.rtl
+                    ? 'عروضي'
+                    : 'My listings'),
           style: Theme.of(context).textTheme.headlineMedium,
         ),
         const SizedBox(height: 4),
-        const Text('Spaces and equipment in Algiers'),
+        if (widget.hostIds == null)
+          const Text('Spaces and equipment in Algiers'),
         const SizedBox(height: 16),
         if (state.phase == CatalogPhase.loading)
           const LinearProgressIndicator(semanticsLabel: 'Loading listings'),
@@ -72,14 +79,32 @@ class _ExplorePageState extends State<ExplorePage> {
               ),
             ),
           ),
-        for (final listing in state.listings) _ListingCard(listing: listing),
+        if (widget.hostIds?.isEmpty == true)
+          Text(
+            Directionality.of(context) == TextDirection.rtl
+                ? 'لا توجد عروض مرتبطة بحسابك بعد.'
+                : 'No listings have been assigned to your account yet.',
+          ),
+        for (final listing in state.listings)
+          if (widget.hostIds?.contains(listing.id) ?? true)
+            _ListingCard(
+              listing: listing,
+              onRequest: widget.onRequest,
+              host: widget.hostIds != null,
+            ),
       ],
     ),
   );
 }
 
 class _ListingCard extends StatelessWidget {
-  const _ListingCard({required this.listing});
+  const _ListingCard({
+    required this.listing,
+    this.onRequest,
+    required this.host,
+  });
+  final ValueChanged<Listing>? onRequest;
+  final bool host;
   final Listing listing;
   @override
   Widget build(BuildContext context) {
@@ -91,7 +116,11 @@ class _ListingCard extends StatelessWidget {
       child: InkWell(
         onTap: () => Navigator.of(context).push(
           MaterialPageRoute<void>(
-            builder: (_) => ListingDetailsPage(listing: listing),
+            builder: (_) => ListingDetailsPage(
+              listing: listing,
+              onRequest: onRequest,
+              host: host,
+            ),
           ),
         ),
         child: Column(

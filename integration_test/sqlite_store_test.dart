@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:popup/core/database/rental_database.dart';
@@ -11,6 +12,7 @@ void main() {
   testWidgets('real SQLite store persists across database reopen', (
     tester,
   ) async {
+    await tester.pumpWidget(const SizedBox.shrink());
     const dbName = 'popup_test_store.db';
     final db1 = RentalDatabase(databaseName: dbName);
     final raw = await db1.open();

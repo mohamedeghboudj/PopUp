@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:popup/app/popup_app.dart';
@@ -19,6 +20,7 @@ void main() {
     testWidgets('rental from Explore persists as ${status.name} in SQLite', (
       tester,
     ) async {
+      await tester.pumpWidget(const SizedBox.shrink());
       final database = RentalDatabase(
         databaseName: 'popup_rental_flow_test.db',
       );
